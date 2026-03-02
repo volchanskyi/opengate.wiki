@@ -21,7 +21,10 @@ Every push to `dev` or `main` and every pull request targeting `main` or `dev` r
                ▼
         Golden verification     (needs Rust — consumes artifact)
                │
-               └─────────── all 11 jobs must pass ─────────┐
+        SonarCloud Analysis     (needs Go unit + Rust test + Web)
+        └─ downloads coverage artifacts from all 3 test jobs
+               │
+               └─────────── all 13 jobs must pass ─────────┐
                                                             ▼
                                               Auto-merge dev → main
                                               └─ Update coverage badge
@@ -37,17 +40,18 @@ Every push to `dev` or `main` and every pull request targeting `main` or `dev` r
 
 ## Jobs
 
-The CI workflow contains **12 jobs** grouped by concern:
+The CI workflow contains **14 jobs** grouped by concern:
 
 | Group | Jobs | Purpose |
 |-------|------|---------|
-| **Rust** | `rust-lint`, `rust-test` | `cargo fmt` + clippy, nextest + golden file generation |
+| **Rust** | `rust-lint`, `rust-test` | `cargo fmt` + clippy, nextest + golden file generation + llvm-cov coverage |
 | **Go** | `go-lint`, `go-unit`, `go-integration` | `go vet`, unit tests with coverage, QUIC integration tests |
-| **Web** | `web` | Vitest + Vite build |
+| **Web** | `web-lint`, `web` | ESLint, Vitest (with v8 coverage) + Vite build |
 | **Golden** | `golden` | Cross-language wire format verification (needs `rust-test` artifact) |
 | **Security** | `security-audit` | govulncheck, cargo audit, npm audit |
 | **CodeQL** | `codeql-go`, `codeql-js`, `codeql-rust` | GitHub Code Scanning with `security-and-quality` queries |
-| **Merge** | `merge-to-main` | Auto-merge `dev` → `main` after all 11 gate jobs pass |
+| **SonarCloud** | `sonarcloud` | Static analysis + coverage aggregation via SonarSource scan action |
+| **Merge** | `merge-to-main` | Auto-merge `dev` → `main` after all 13 gate jobs pass |
 
 ## Sequencing
 
@@ -59,14 +63,45 @@ Pull requests execute every job except auto-merge. Benchmarks only run on `dev` 
 
 The Go unit test job enforces a **70% minimum coverage** threshold — the build fails if coverage of production code drops below this level. Test utilities (`testutil/`) are excluded from the coverage calculation.
 
+All three test jobs generate coverage artifacts that feed into SonarCloud:
+
+| Language | Tool | Output | Artifact |
+|----------|------|--------|----------|
+| Go | `go test -coverprofile` | `server/coverage.out` | `go-coverage` |
+| Rust | `cargo-llvm-cov` | `agent/lcov.info` | `rust-coverage` |
+| TypeScript | `@vitest/coverage-v8` | `web/coverage/lcov.info` | `web-coverage` |
+
 Each CI job posts a native Markdown summary (pass/fail counts, failed test names) to the GitHub Actions job summary tab for quick triage without digging into logs.
+
+## SonarCloud Quality Gate
+
+The `sonarcloud` job runs after Go unit, Rust test, and Web test jobs complete. It downloads all three coverage artifacts and runs `SonarSource/sonarqube-scan-action@v5` against the full codebase. The scan is skipped on scheduled runs.
+
+Configuration lives in `sonar-project.properties` at the repo root (organization: `volchanskyi`, project key: `volchanskyi`).
+
+Quality gate thresholds (configured in the SonarCloud UI):
+
+| Metric | Condition | Value |
+|--------|-----------|-------|
+| New code coverage | ≥ | 80% |
+| Overall coverage | ≥ | 70% |
+| New bugs | = | 0 |
+| New vulnerabilities | = | 0 |
+| New code smells | = | 0 |
+| Reliability rating on new code | = | A |
+| Security rating on new code | = | A |
+| Maintainability rating on new code | = | A |
+| New security hotspots reviewed | = | 100% |
+| Duplicated lines on new code | < | 3% |
+
+If any threshold is breached, the `sonarcloud` job fails and blocks the auto-merge to `main`.
 
 ## Branch Protection
 
 | Branch | Rules |
 |--------|-------|
 | `main` | No force pushes, no deletion |
-| `dev` | All 11 gate jobs must pass before PR merge; no force pushes, no deletion |
+| `dev` | All 13 gate jobs must pass before PR merge; no force pushes, no deletion |
 
 Direct pushes to `dev` are allowed for daily development. PRs (including Dependabot) require all status checks to pass before merging.
 
