@@ -75,4 +75,4 @@ cd agent && cargo bench -p mesh-protocol
 
 ### Regression threshold
 
-**110%** — the bench workflow fails if any benchmark is more than 10% slower than the stored baseline. Historical charts are viewable on GitHub Pages.
+**120%** — the bench workflow fails if any benchmark is more than 10% slower than the stored baseline. Historical charts are viewable on GitHub Pages.
