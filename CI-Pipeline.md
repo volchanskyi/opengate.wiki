@@ -48,6 +48,11 @@ dev (features) ───────────────────┘    �
                                                     Sync branches (needs merge-to-main)
                                                     └─ Sync main → other branch (loop-safe via GITHUB_TOKEN)
 
+               └─────────────── any job fails (non-PR) ─────────────────┐
+                                                                        ▼
+                                                    Notify failure (needs all 16 jobs)
+                                                    └─ Creates/updates GitHub Issue per failed job
+
            Go Benchmarks Workflow      Rust Benchmarks Workflow
            (CI success on dev)         (CI success on dev)
                     │                           │
@@ -59,7 +64,7 @@ dev (features) ───────────────────┘    �
 
 ## Jobs
 
-The CI workflow contains **16 jobs** grouped by concern:
+The CI workflow contains **17 jobs** grouped by concern:
 
 | Group | Jobs | Purpose |
 |-------|------|---------|
@@ -73,6 +78,7 @@ The CI workflow contains **16 jobs** grouped by concern:
 | **SonarCloud** | `sonarcloud` | Static analysis + coverage aggregation via SonarSource scan action |
 | **Merge** | `merge-to-main` | Auto-merge `dev` or `dependabot-dev` → `main` after all 14 gate jobs pass; updates coverage badge on `dev` pushes |
 | **Sync** | `sync-branches` | Sync `main` back to the other branch after a successful merge (runs as a separate job so sync failures don't block the merge or badge update) |
+| **Notify** | `notify-failure` | Auto-creates GitHub Issues when any job fails (push/schedule/dispatch only — not PRs). One issue per failed job per branch, with error log excerpts. |
 
 ## Sequencing
 
@@ -121,13 +127,29 @@ If any threshold is breached, the `sonarcloud` job fails and blocks the auto-mer
 
 On push events, the `sonarcloud` job exports all SonarCloud findings as a SARIF file using `sonar-tools` and uploads it to GitHub Code Scanning via `github/codeql-action/upload-sarif@v4`. This makes SonarCloud issues visible in the repository's **Security → Code scanning alerts** tab alongside CodeQL results, without requiring SonarCloud authentication. The upload uses `category: sonarcloud` to keep SonarCloud alerts separate from CodeQL alerts. Findings are queryable via the GitHub API: `gh api repos/volchanskyi/opengate/code-scanning/alerts`.
 
+## Failure Notifications
+
+The `notify-failure` job runs when any upstream job fails on `push`, `schedule`, or `workflow_dispatch` events (PR failures are excluded — those are expected WIP). It uses the `gh` CLI (no third-party actions) to create GitHub Issues with enough detail to triage without opening the Actions tab.
+
+**Per-job issue creation:** Each failed job in a run produces its own issue, titled `CI failure on {branch} in {job_name}`. This lets engineers assign, track, and close failures independently per concern area.
+
+**Deduplication:** Before creating an issue, the script searches for an open issue with the `ci-failure` label matching the same title. If found, it appends a comment with the new run details instead of creating a duplicate. This keeps recurring failures (e.g., flaky tests) consolidated in one thread.
+
+**Issue body contents:**
+- Workflow name, branch, commit link, trigger type, run URL
+- Failed job name and step names
+- Last 80 lines of the failed job's log output (ANSI codes stripped, wrapped in a collapsible `<details>` block)
+- Body truncated to 60,000 chars with a link to the full run if the log is very large
+
+**No auto-close on success:** Issues are not automatically closed when the job passes again. Engineers must manually close after investigation to prevent masking flaky tests.
+
 ## Branch Protection
 
 Branch protection uses **repository rulesets** (not legacy branch protection rules).
 
 | Branch | Mechanism | Rules |
 |--------|-----------|-------|
-| `main` | Legacy branch protection | No force pushes, no deletion. Direct pushes require write access; `merge-to-main` CI job is the only authorized writer (gated by all 14 checks passing). |
+| `main` | Legacy branch protection | No force pushes, no deletion. All 14 gate jobs required as status checks — pushes are blocked until every check passes. `merge-to-main` CI job is the only authorized writer. |
 | `dev`, `dependabot-dev` | Ruleset: **CI Gate** | All 14 gate jobs as required status checks; no deletion; no force pushes. Repository admins bypass all rules (enables direct pushes for development and CI sync pushes). |
 
 The **CI Gate** ruleset replaces legacy branch protection on `dev` and `dependabot-dev`. Key differences from the legacy approach:
