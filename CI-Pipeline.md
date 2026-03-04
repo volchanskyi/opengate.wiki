@@ -117,6 +117,10 @@ Quality gate thresholds (configured in the SonarCloud UI):
 
 If any threshold is breached, the `sonarcloud` job fails and blocks the auto-merge to `main`.
 
+### SARIF Export to GitHub Code Scanning
+
+On push events, the `sonarcloud` job exports all SonarCloud findings as a SARIF file using `sonar-tools` and uploads it to GitHub Code Scanning via `github/codeql-action/upload-sarif@v4`. This makes SonarCloud issues visible in the repository's **Security → Code scanning alerts** tab alongside CodeQL results, without requiring SonarCloud authentication. The upload uses `category: sonarcloud` to keep SonarCloud alerts separate from CodeQL alerts. Findings are queryable via the GitHub API: `gh api repos/volchanskyi/opengate/code-scanning/alerts`.
+
 ## Branch Protection
 
 Branch protection uses **repository rulesets** (not legacy branch protection rules).
