@@ -7,14 +7,17 @@ Every push to `dev`, `main`, or `dependabot-dev` and every pull request targetin
 ## Branching Flow
 
 ```
-dependabot/* ──► dependabot-dev ──► dev ──► main
-                 (CI-gated)         (CI-gated)
+dependabot/* ──► dependabot-dev ──┐
+                 (CI-gated)       ├──► main
+dev (features) ───────────────────┘    │
+                 (CI-gated)            ├──► dev (auto-sync)
+                                       └──► dependabot-dev (auto-sync)
 ```
 
-- **`dependabot-dev`** — integration branch for all Dependabot dependency updates. Dependabot PRs target this branch. After all CI checks pass, the `merge-to-dev` job automatically merges into `dev`.
+- **`dependabot-dev`** — integration branch for all Dependabot dependency updates. Dependabot PRs target this branch. After all CI checks pass, the `merge-to-main` job automatically merges directly into `main`.
 - **`dev`** — primary development branch. All feature work lands here. After all CI checks pass, the `merge-to-main` job automatically merges into `main`.
-- **`main`** — stable branch. Receives code only via automated CI merge jobs, never via direct push.
-- **`dependabot-dev` sync** — a nightly workflow (04:00 UTC) forward-merges `dev` into `dependabot-dev` to keep dependency updates tested against the latest code.
+- **`main`** — stable branch. Receives code from both `dev` and `dependabot-dev` via automated CI merge jobs. Protected: requires 1 PR review for non-admin pushes; force-push and deletion disabled.
+- **Auto-sync** — whenever `merge-to-main` runs, it immediately syncs `main` back to the other branch (the one that did not trigger the merge). A nightly workflow (04:00 UTC) also syncs `main` → both branches as a safety net.
 
 ## Job Graph
 
@@ -36,11 +39,11 @@ dependabot/* ──► dependabot-dev ──► dev ──► main
         SonarCloud Analysis     (needs Go unit + Rust test + Web)
         └─ downloads coverage artifacts from all 3 test jobs
                │
-               └─────────── all 13 jobs must pass ─────────┬──────────────────┐
-                                                            ▼                  ▼
-                                              Auto-merge dev → main    Auto-merge dependabot-dev → dev
-                                              └─ Update coverage badge  (only on push to dependabot-dev)
-                                              (only on push to dev)
+               └─────────────── all 13 jobs must pass ────────────────────┐
+                                                                        ▼
+                                                    Auto-merge {dev|dependabot-dev} → main
+                                                    ├─ Update coverage badge (only on push to dev)
+                                                    └─ Sync main → other branch (loop-safe via GITHUB_TOKEN)
 
            Go Benchmarks Workflow      Rust Benchmarks Workflow
            (CI success on dev)         (CI success on dev)
@@ -53,7 +56,7 @@ dependabot/* ──► dependabot-dev ──► dev ──► main
 
 ## Jobs
 
-The CI workflow contains **15 jobs** grouped by concern:
+The CI workflow contains **14 jobs** grouped by concern:
 
 | Group | Jobs | Purpose |
 |-------|------|---------|
@@ -64,8 +67,7 @@ The CI workflow contains **15 jobs** grouped by concern:
 | **Security** | `security-audit` | govulncheck, cargo audit, npm audit |
 | **CodeQL** | `codeql-go`, `codeql-js`, `codeql-rust` | GitHub Code Scanning with `security-and-quality` queries |
 | **SonarCloud** | `sonarcloud` | Static analysis + coverage aggregation via SonarSource scan action |
-| **Merge** | `merge-to-main` | Auto-merge `dev` → `main` after all 13 gate jobs pass (push to `dev` only) |
-| **Merge** | `merge-to-dev` | Auto-merge `dependabot-dev` → `dev` after all 13 gate jobs pass (push to `dependabot-dev` only) |
+| **Merge** | `merge-to-main` | Auto-merge `dev` or `dependabot-dev` → `main` after all 13 gate jobs pass; syncs `main` back to the other branch; updates coverage badge on `dev` pushes |
 
 ## Sequencing
 
@@ -114,11 +116,9 @@ If any threshold is breached, the `sonarcloud` job fails and blocks the auto-mer
 
 | Branch | Rules |
 |--------|-------|
-| `main` | No force pushes, no deletion. Receives code only via `merge-to-main` CI job — never via direct push. |
-| `dev` | All 13 gate jobs must pass before PR merge; no force pushes, no deletion |
+| `main` | No force pushes, no deletion. Requires 1 PR review for non-admin direct pushes. Admin (Ivan) and `GITHUB_TOKEN` can bypass — this is how `merge-to-main` writes without a PR. |
+| `dev` | All 13 gate jobs must pass before PR merge; direct pushes allowed for daily development |
 | `dependabot-dev` | All 13 gate jobs must pass before PR merge (required for Dependabot auto-merge to work correctly) |
-
-Direct pushes to `dev` are allowed for daily development. Dependency updates land on `dependabot-dev` and propagate to `dev` only after full CI validation.
 
 ## Benchmark Workflows
 
@@ -136,8 +136,8 @@ Dependabot PRs target `dependabot-dev` (not `dev` directly) to prevent broken de
 1. Dependabot opens a grouped PR against `dependabot-dev` (one PR per ecosystem)
 2. `dependabot-auto-merge.yml` approves and enables GitHub auto-merge (squash)
 3. CI runs on the PR — if all checks pass, GitHub merges into `dependabot-dev`
-4. CI runs on the `dependabot-dev` push — if all 13 jobs pass, `merge-to-dev` merges into `dev`
-5. CI runs on the `dev` push — if all 13 jobs pass, `merge-to-main` merges into `main`
-6. A nightly sync workflow (04:00 UTC) merges `dev` back into `dependabot-dev` to keep it current
+4. CI runs on the `dependabot-dev` push — if all 13 jobs pass, `merge-to-main` merges directly into `main`
+5. `merge-to-main` immediately syncs `main` back into `dev` (loop-safe: `GITHUB_TOKEN` pushes do not re-trigger workflows)
+6. A nightly sync workflow (`sync-from-main.yml`, 04:00 UTC) syncs `main` → both `dev` and `dependabot-dev` as a safety net
 
 Grouping configuration in `.github/dependabot.yml` batches all updates per ecosystem into a single PR.

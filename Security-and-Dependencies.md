@@ -41,10 +41,10 @@ Updates are **grouped per ecosystem** — one PR per ecosystem rather than one p
 A companion [auto-merge workflow](../../.github/workflows/dependabot-auto-merge.yml) approves and squash-merges Dependabot PRs automatically once CI passes. The full propagation path is:
 
 ```
-dependabot/* PR → dependabot-dev → (CI) → dev → (CI) → main
+dependabot/* PR → dependabot-dev → (CI) → main ──► dev (auto-sync)
 ```
 
-A nightly sync workflow keeps `dependabot-dev` forward-merged with `dev` so dependency updates are always tested against the latest code.
+The `merge-to-main` job merges `dependabot-dev` directly into `main` (same gate as `dev`), then immediately syncs `main` back into `dev`. A nightly `sync-from-main` workflow (04:00 UTC) also syncs `main` → both `dev` and `dependabot-dev` as a safety net.
 
 ## Key Dependencies
 
