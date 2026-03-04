@@ -116,7 +116,7 @@ If any threshold is breached, the `sonarcloud` job fails and blocks the auto-mer
 
 | Branch | Rules |
 |--------|-------|
-| `main` | No force pushes, no deletion. Requires 1 PR review for non-admin direct pushes. Admin (Ivan) and `GITHUB_TOKEN` can bypass — this is how `merge-to-main` writes without a PR. |
+| `main` | No force pushes, no deletion. Direct pushes require write access; `merge-to-main` CI job is the only authorized writer (gated by all 13 checks passing). |
 | `dev` | All 13 gate jobs must pass before PR merge; direct pushes allowed for daily development |
 | `dependabot-dev` | All 13 gate jobs must pass before PR merge (required for Dependabot auto-merge to work correctly) |
 
