@@ -28,8 +28,8 @@ dev (features) ───────────────────┘    �
         ┌──────────┼──────────────────────────────────────┐
         ▼          ▼            ▼            ▼             ▼
       Rust         Go          Web        Security       CodeQL           parallel
-      ├─ lint      ├─ lint     ├─ test    ├─ govulncheck ├─ Go
-      ├─ test      ├─ unit     └─ build   ├─ cargo audit ├─ TypeScript
+      ├─ lint      ├─ lint     ├─ test    ├─ govulncheck ├─ Go        YAML
+      ├─ test      ├─ unit     └─ build   ├─ cargo audit ├─ TypeScript ├─ actionlint
       │            └─ integration         └─ npm audit   └─ Rust
       └─ generate golden files
                │
@@ -39,7 +39,7 @@ dev (features) ───────────────────┘    �
         SonarCloud Analysis     (needs Go unit + Rust test + Web)
         └─ downloads coverage artifacts from all 3 test jobs
                │
-               └─────────────── all 13 jobs must pass ────────────────────┐
+               └─────────────── all 14 jobs must pass ────────────────────┐
                                                                         ▼
                                                     Auto-merge {dev|dependabot-dev} → main
                                                     ├─ Update coverage badge (only on push to dev)
@@ -56,18 +56,19 @@ dev (features) ───────────────────┘    �
 
 ## Jobs
 
-The CI workflow contains **14 jobs** grouped by concern:
+The CI workflow contains **15 jobs** grouped by concern:
 
 | Group | Jobs | Purpose |
 |-------|------|---------|
 | **Rust** | `rust-lint`, `rust-test` | `cargo fmt` + clippy, nextest + golden file generation + llvm-cov coverage |
 | **Go** | `go-lint`, `go-unit`, `go-integration` | `go vet`, unit tests with coverage, QUIC integration tests |
 | **Web** | `web-lint`, `web` | ESLint, Vitest (with v8 coverage) + Vite build |
+| **YAML** | `yaml-lint` | actionlint — validates GitHub Actions workflow syntax, expressions, and inputs |
 | **Golden** | `golden` | Cross-language wire format verification (needs `rust-test` artifact) |
 | **Security** | `security-audit` | govulncheck, cargo audit, npm audit |
 | **CodeQL** | `codeql-go`, `codeql-js`, `codeql-rust` | GitHub Code Scanning with `security-and-quality` queries |
 | **SonarCloud** | `sonarcloud` | Static analysis + coverage aggregation via SonarSource scan action |
-| **Merge** | `merge-to-main` | Auto-merge `dev` or `dependabot-dev` → `main` after all 13 gate jobs pass; syncs `main` back to the other branch; updates coverage badge on `dev` pushes |
+| **Merge** | `merge-to-main` | Auto-merge `dev` or `dependabot-dev` → `main` after all 14 gate jobs pass; syncs `main` back to the other branch; updates coverage badge on `dev` pushes |
 
 ## Sequencing
 
@@ -116,9 +117,9 @@ If any threshold is breached, the `sonarcloud` job fails and blocks the auto-mer
 
 | Branch | Rules |
 |--------|-------|
-| `main` | No force pushes, no deletion. Direct pushes require write access; `merge-to-main` CI job is the only authorized writer (gated by all 13 checks passing). |
-| `dev` | All 13 gate jobs must pass before PR merge; direct pushes allowed for daily development |
-| `dependabot-dev` | All 13 gate jobs must pass before PR merge (required for Dependabot auto-merge to work correctly) |
+| `main` | No force pushes, no deletion. Direct pushes require write access; `merge-to-main` CI job is the only authorized writer (gated by all 14 checks passing). |
+| `dev` | All 14 gate jobs must pass before PR merge; direct pushes allowed for daily development |
+| `dependabot-dev` | All 14 gate jobs must pass before PR merge (required for Dependabot auto-merge to work correctly) |
 
 ## Benchmark Workflows
 
@@ -136,7 +137,7 @@ Dependabot PRs target `dependabot-dev` (not `dev` directly) to prevent broken de
 1. Dependabot opens a grouped PR against `dependabot-dev` (one PR per ecosystem)
 2. `dependabot-auto-merge.yml` approves and enables GitHub auto-merge (squash)
 3. CI runs on the PR — if all checks pass, GitHub merges into `dependabot-dev`
-4. CI runs on the `dependabot-dev` push — if all 13 jobs pass, `merge-to-main` merges directly into `main`
+4. CI runs on the `dependabot-dev` push — if all 14 jobs pass, `merge-to-main` merges directly into `main`
 5. `merge-to-main` immediately syncs `main` back into `dev` (loop-safe: `GITHUB_TOKEN` pushes do not re-trigger workflows)
 6. A nightly sync workflow (`sync-from-main.yml`, 04:00 UTC) syncs `main` → both `dev` and `dependabot-dev` as a safety net
 
