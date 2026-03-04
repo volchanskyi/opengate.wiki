@@ -128,7 +128,7 @@ Branch protection uses **repository rulesets** (not legacy branch protection rul
 
 The **CI Gate** ruleset replaces legacy branch protection on `dev` and `dependabot-dev`. Key differences from the legacy approach:
 - **Bypass actors:** Repository admins can push directly without passing status checks (legacy protection had `enforce_admins: false` which achieved the same effect, but rulesets make the bypass explicit).
-- **CI sync pushes succeed:** The `github-actions[bot]` `GITHUB_TOKEN` push during `sync-branches` is no longer blocked — rulesets with required status checks enforce on PRs, and direct pushes from non-bypass actors only fail if strict policy is enabled (it is not).
+- **CI sync pushes:** The `sync-branches` job and `sync-from-main.yml` use a Fine-grained PAT (`SYNC_TOKEN` secret) instead of `GITHUB_TOKEN`. On a personal repo, `github-actions[bot]` cannot be added as a ruleset bypass actor — only the admin role can bypass. The PAT authenticates as the repo owner, who has the admin bypass.
 - **Single ruleset covers both branches:** One "CI Gate" ruleset targets `refs/heads/dev` and `refs/heads/dependabot-dev`, reducing configuration drift.
 
 ## Benchmark Workflows
