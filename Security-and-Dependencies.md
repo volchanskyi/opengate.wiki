@@ -34,7 +34,17 @@ Static analysis for Go, TypeScript, and Rust with `security-and-quality` queries
 
 ### Dependabot
 
-[Dependabot](../../.github/dependabot.yml) checks all four ecosystems (Go, Cargo, npm, GitHub Actions) daily and opens PRs targeting `dev`. A companion [auto-merge workflow](../../.github/workflows/dependabot-auto-merge.yml) approves and squash-merges Dependabot PRs automatically after CI passes.
+[Dependabot](../../.github/dependabot.yml) checks all four ecosystems (Go, Cargo, npm, GitHub Actions) daily. PRs target the `dependabot-dev` integration branch (not `dev` directly) to isolate dependency updates from feature development.
+
+Updates are **grouped per ecosystem** — one PR per ecosystem rather than one per package — reducing noise.
+
+A companion [auto-merge workflow](../../.github/workflows/dependabot-auto-merge.yml) approves and squash-merges Dependabot PRs automatically once CI passes. The full propagation path is:
+
+```
+dependabot/* PR → dependabot-dev → (CI) → dev → (CI) → main
+```
+
+A nightly sync workflow keeps `dependabot-dev` forward-merged with `dev` so dependency updates are always tested against the latest code.
 
 ## Key Dependencies
 
