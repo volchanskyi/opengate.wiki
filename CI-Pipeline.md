@@ -27,16 +27,17 @@ dev (features) ───────────────────┘    �
                    │
         ┌──────────┼──────────────────────────────────────┐
         ▼          ▼            ▼            ▼             ▼
-      Rust         Go          Web        Security       CodeQL           parallel
-      ├─ lint      ├─ lint     ├─ test    ├─ govulncheck ├─ Go        YAML
-      ├─ test      ├─ unit     └─ build   ├─ cargo audit ├─ TypeScript ├─ actionlint
-      │            └─ integration         └─ npm audit   └─ Rust
+      Rust         Go          Web            Security       CodeQL           parallel
+      ├─ lint      ├─ lint     ├─ unit+build  ├─ govulncheck ├─ Go        YAML
+      ├─ test      ├─ unit     └─ integration ├─ cargo audit ├─ TypeScript ├─ actionlint
+      │            └─ integration             └─ npm audit   └─ Rust
       └─ generate golden files
                │
                ▼
         Golden verification     (needs Rust — consumes artifact)
                │
-        SonarCloud Analysis     (needs Go unit + Rust test + Web)
+        Deploy API Docs         (needs web-unit, dev push only → gh-pages)
+        SonarCloud Analysis     (needs Go unit + Rust test + Web unit)
         └─ downloads coverage artifacts from all 3 test jobs
                │
                └─────────────── all 14 jobs must pass ────────────────────┐
@@ -64,13 +65,14 @@ dev (features) ───────────────────┘    �
 
 ## Jobs
 
-The CI workflow contains **17 jobs** grouped by concern:
+The CI workflow contains **19 jobs** grouped by concern:
 
 | Group | Jobs | Purpose |
 |-------|------|---------|
 | **Rust** | `rust-lint`, `rust-test` | `cargo fmt` + clippy, nextest + golden file generation + llvm-cov coverage |
 | **Go** | `go-lint`, `go-unit`, `go-integration` | `go vet`, unit tests with coverage, QUIC integration tests |
-| **Web** | `web-lint`, `web` | ESLint, Vitest (with v8 coverage) + Vite build |
+| **Web** | `web-lint`, `web-unit`, `web-integration` | ESLint; unit/component tests (with v8 coverage) + Vite build; integration tests |
+| **API Docs** | `deploy-api-docs` | Deploys OpenAPI spec + Scalar viewer to gh-pages (dev push only) |
 | **YAML** | `yaml-lint` | actionlint — validates GitHub Actions workflow syntax, expressions, and inputs |
 | **Golden** | `golden` | Cross-language wire format verification (needs `rust-test` artifact) |
 | **Security** | `security-audit` | govulncheck, cargo audit, npm audit |

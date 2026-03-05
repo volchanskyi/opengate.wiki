@@ -2,6 +2,7 @@
 
 - [[Home]]
 - [[Architecture]]
+- [[API Reference]]
 - [[Wire Protocol]]
 - [[Platform Abstraction]]
 - [[Database]]

@@ -52,7 +52,7 @@ The control stream carries a binary handshake (`ServerHello`/`AgentHello`) follo
 
 ### Web → Server (HTTP + JWT)
 
-Standard HTTP with JWT bearer-token authentication. Passwords are bcrypt-hashed and stored in SQLite. The REST API is served by a chi v5 router.
+Standard HTTP with JWT bearer-token authentication. Passwords are bcrypt-hashed and stored in SQLite. The REST API is defined by an OpenAPI 3.0.3 spec (`api/openapi.yaml`) and served by an `oapi-codegen` strict server on a chi v5 router. The same spec generates TypeScript types for the web client via `openapi-typescript` + `openapi-fetch`. See [[API Reference]] for endpoint details.
 
 ## Data Flow
 

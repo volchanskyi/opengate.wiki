@@ -16,8 +16,11 @@ The project follows a strict test-first approach. All logic is covered before sh
 │  auth, DB, cert, API,          │  protocol codec, platform traits,  │
 │  protocol, agentapi, relay     │  agent-core, proptest              │
 ├────────────────────────────────┴────────────────────────────────────┤
-│                          Web                                        │
-│  React components + state hooks  (Vitest + React Testing Library)   │
+│                     Web Unit / Component                            │
+│  React components, Zustand stores, API client (Vitest + RTL)       │
+├─────────────────────────────────────────────────────────────────────┤
+│                     Web Integration                                 │
+│  Full page flows: auth, routing, device list/detail with stores     │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -27,7 +30,8 @@ The project follows a strict test-first approach. All logic is covered before sh
 | **Unit (Rust)** | `#[test]` + proptest | `agent/crates/*/` |
 | **Integration** | `httptest` + real QUIC + live SQLite | `server/tests/integration/` |
 | **Golden** | Rust generates → Go verifies | `testdata/golden/` |
-| **Web** | Vitest + React Testing Library | `web/src/` |
+| **Web Unit** | Vitest + React Testing Library | `web/src/**/*.test.{ts,tsx}` |
+| **Web Integration** | Vitest + React Testing Library | `web/tests/integration/**/*.test.tsx` |
 
 ## Running Tests Locally
 

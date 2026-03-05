@@ -7,6 +7,7 @@ Developer documentation for the OpenGate remote device management platform.
 | Chapter | Description |
 |---------|-------------|
 | [[Architecture]] | System overview, component interactions, connection model |
+| [[API Reference]] | REST API endpoints, OpenAPI spec, code generation, authentication |
 | [[Wire Protocol]] | MessagePack framing, handshake sequence, golden file testing |
 | [[Platform Abstraction]] | OS-specific traits for capture, input, and service lifecycle |
 | [[Database]] | SQLite schema, WAL mode, migrations |

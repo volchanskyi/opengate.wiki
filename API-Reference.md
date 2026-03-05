@@ -1,0 +1,88 @@
+# API Reference
+
+## Interactive Documentation
+
+The full API reference is available as an interactive [Scalar](https://github.com/scalar/scalar) viewer:
+
+**[OpenGate API Reference](https://volchanskyi.github.io/opengate/docs/api/)**
+
+The spec is automatically deployed to GitHub Pages on every push to `dev`.
+
+## OpenAPI Specification
+
+The API is defined in `api/openapi.yaml` (OpenAPI 3.0.3). This file is the **single source of truth** — it generates both the Go server interface and the TypeScript client types.
+
+### Code Generation
+
+| Target | Tool | Output |
+|--------|------|--------|
+| Go server | `oapi-codegen` (strict server + chi) | `server/internal/api/openapi_gen.go` |
+| TypeScript client | `openapi-typescript` | `web/src/types/api.d.ts` |
+
+```bash
+# Regenerate Go server code
+cd server && go generate ./...
+
+# Regenerate TypeScript types
+cd web && npm run generate:api
+```
+
+### Strict Server Pattern
+
+The Go server uses `oapi-codegen`'s **strict server interface**. Each endpoint is a typed method that receives a request object and returns a response object — no manual JSON encoding/decoding:
+
+```go
+func (s *Server) GetHealth(ctx context.Context, _ GetHealthRequestObject) (GetHealthResponseObject, error) {
+    return GetHealth200JSONResponse{Status: "ok"}, nil
+}
+```
+
+Contract drift between the spec and the server becomes a compile error.
+
+### TypeScript Client
+
+The web client uses `openapi-fetch` with generated types for fully-typed API calls:
+
+```typescript
+const { data, error } = await api.GET('/api/v1/groups');
+// data is typed as Group[], error is typed as ApiError
+```
+
+## Endpoints
+
+| Endpoint | Method | Auth | Description |
+|----------|--------|------|-------------|
+| `/api/v1/health` | GET | No | Health check |
+| `/api/v1/auth/register` | POST | No | Register a new user |
+| `/api/v1/auth/login` | POST | No | Login and receive JWT |
+| `/api/v1/users/me` | GET | JWT | Get current user |
+| `/api/v1/users` | GET | JWT (admin) | List all users |
+| `/api/v1/users/{id}` | DELETE | JWT (admin) | Delete a user |
+| `/api/v1/groups` | POST | JWT | Create a device group |
+| `/api/v1/groups` | GET | JWT | List groups |
+| `/api/v1/groups/{id}` | GET | JWT | Get a group |
+| `/api/v1/groups/{id}` | DELETE | JWT | Delete a group |
+| `/api/v1/devices` | GET | JWT | List devices (requires `group_id` query param) |
+| `/api/v1/devices/{id}` | GET | JWT | Get a device |
+| `/api/v1/devices/{id}` | DELETE | JWT | Delete a device |
+| `/api/v1/sessions` | POST | JWT | Create a remote session |
+| `/api/v1/sessions` | GET | JWT | List sessions (requires `device_id` query param) |
+| `/api/v1/sessions/{token}` | DELETE | JWT | Delete a session |
+
+## Authentication
+
+Protected endpoints require a JWT bearer token in the `Authorization` header:
+
+```
+Authorization: Bearer <token>
+```
+
+Tokens are obtained via `/api/v1/auth/login` or `/api/v1/auth/register`. JWT claims include `uid` (user ID), `email`, and `admin` (boolean).
+
+## Error Format
+
+All errors return a JSON object with an `error` field:
+
+```json
+{"error": "descriptive error message"}
+```
