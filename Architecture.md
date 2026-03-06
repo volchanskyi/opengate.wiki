@@ -70,3 +70,33 @@ Standard HTTP with JWT bearer-token authentication. Passwords are bcrypt-hashed 
 - **AgentAPI** handles QUIC connections: handshake, registration, heartbeat, disconnect
 - **REST API** serves device/group/user management and authentication endpoints
 - **SQLite** (WAL mode, single writer) is the shared persistence layer
+
+## WebSocket Relay
+
+The server includes a byte-transparent WebSocket relay (`server/internal/relay/`) for browser↔agent sessions:
+
+```
+Browser (WebSocket)  ──►  Relay  ◄──  Agent (WebSocket)
+         ?side=browser            ?side=agent
+         ?auth=<jwt>
+```
+
+1. Browser creates a session via REST API (`POST /api/v1/sessions`), gets back `{token, relay_url}`
+2. Agent receives a `SessionRequest` control message with the same token
+3. Both sides connect to the relay WebSocket at `/ws/relay/{token}` with their side parameter
+4. The relay pipes binary frames bidirectionally — desktop, terminal, file, and control frames all flow through the same connection
+5. Browser authenticates via `?auth=<jwt>` query parameter (browser WebSocket API cannot set custom headers)
+
+## Web Client Features
+
+The React web client (`web/`) provides interactive session features:
+
+| Feature | Path | Description |
+|---------|------|-------------|
+| **Session View** | `/sessions/:token` | Tab container with toolbar and connection status |
+| **Remote Desktop** | Desktop tab | Canvas-based screen viewer with mouse/keyboard input forwarding |
+| **Terminal** | Terminal tab | xterm.js terminal connected to relay |
+| **File Manager** | Files tab | Directory browsing, file download/upload with progress |
+| **Messenger** | Chat tab | Real-time chat over relay control messages |
+
+All features use the binary frame protocol (`web/src/lib/protocol/`) and share a single WebSocket connection managed by a Zustand store (`web/src/state/connection-store.ts`).

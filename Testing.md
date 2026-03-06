@@ -17,7 +17,8 @@ The project follows a strict test-first approach. All logic is covered before sh
 │  protocol, agentapi, relay     │  agent-core, proptest              │
 ├────────────────────────────────┴────────────────────────────────────┤
 │                     Web Unit / Component                            │
-│  React components, Zustand stores, API client (Vitest + RTL)       │
+│  React components, Zustand stores, protocol codec, transport,      │
+│  session features (desktop, terminal, files, chat) (Vitest + RTL)  │
 ├─────────────────────────────────────────────────────────────────────┤
 │                     Web Integration                                 │
 │  Full page flows: auth, routing, device list/detail with stores     │

@@ -15,7 +15,10 @@ All control messages are wrapped in a framed transport:
 
 | Type Byte | Name | Payload |
 |-----------|------|---------|
-| `0x01` | Data | MessagePack-encoded control message |
+| `0x01` | Control | MessagePack-encoded control message |
+| `0x02` | Desktop | MessagePack-encoded `DesktopFrame` (screen capture) |
+| `0x03` | Terminal | MessagePack-encoded `TerminalFrame` (terminal I/O) |
+| `0x04` | File | MessagePack-encoded `FileFrame` (file transfer chunk) |
 | `0x05` | Ping | None (single byte, no length/payload) |
 | `0x06` | Pong | None (single byte, no length/payload) |
 
@@ -51,6 +54,38 @@ enum ControlMessage {
 ```
 
 The `type` field is a string that identifies the variant, enabling cross-language deserialization between Rust (`rmp-serde`) and Go (`vmihailenco/msgpack`).
+
+### Control Message Variants
+
+| Variant | Direction | Fields |
+|---------|-----------|--------|
+| `AgentRegister` | Agent → Server | `capabilities`, `hostname`, `os` |
+| `AgentHeartbeat` | Agent → Server | `timestamp` |
+| `SessionAccept` | Agent → Server | `token`, `relay_url` |
+| `SessionReject` | Agent → Server | `token`, `reason` |
+| `SessionRequest` | Server → Agent | `token`, `relay_url`, `permissions` |
+| `AgentUpdate` | Server → Agent | `version`, `url`, `signature` |
+| `RelayReady` | Bidirectional | _(none)_ |
+| `SwitchToWebRTC` | Bidirectional | `sdp_offer` |
+| `SwitchAck` | Bidirectional | _(none)_ |
+| `IceCandidate` | Bidirectional | `candidate`, `mid` |
+| `MouseMove` | Browser → Agent | `x`, `y` |
+| `MouseClick` | Browser → Agent | `button`, `pressed`, `x`, `y` |
+| `KeyPress` | Browser → Agent | `key`, `pressed` |
+| `TerminalResize` | Browser → Agent | `cols`, `rows` |
+| `FileListRequest` | Browser → Agent | `path` |
+| `FileListResponse` | Agent → Browser | `path`, `entries` |
+| `FileDownloadRequest` | Browser → Agent | `path` |
+| `FileUploadRequest` | Browser → Agent | `path`, `total_size` |
+| `ChatMessage` | Bidirectional | `text`, `sender` |
+
+### Data Frame Types
+
+**DesktopFrame**: `sequence`, `x`, `y`, `width`, `height`, `encoding` (Raw/Zlib/Zstd/H264Idr/H264Delta), `data` (raw bytes)
+
+**TerminalFrame**: `data` (raw bytes)
+
+**FileFrame**: `offset`, `total_size`, `data` (raw bytes, 256 KiB chunks)
 
 ## Cross-Language Compatibility
 
