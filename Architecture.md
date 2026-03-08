@@ -163,3 +163,34 @@ The signaling state machine (`server/internal/signaling/`) tracks upgrade progre
 ### ICE Configuration
 
 The server provides STUN/TURN server URLs in the `CreateSession` response (`ice_servers` field). The browser and agent both use these to establish connectivity. Default configuration uses Google's public STUN server.
+
+## Notifications
+
+The server supports Web Push notifications (`server/internal/notifications/`) for device and session lifecycle events:
+
+- **VAPID keys**: ECDSA P-256, auto-generated on first startup, stored in `{data-dir}/vapid.json`
+- **Notifier interface**: Decouples notification logic from handlers (like `AgentGetter` pattern)
+- **PushNotifier**: Sends Web Push via `webpush-go`; auto-deletes stale subscriptions on 410 Gone
+- **NoopNotifier**: Used in tests and when push is disabled
+- **Events**: `device_online`, `device_offline`, `session_started`, `session_ended`
+- **Service Worker**: `web/public/sw.js` handles push events, offline caching, and notification click navigation
+
+## Audit Log
+
+Security-relevant actions are recorded to the `audit_events` table via fire-and-forget goroutines:
+
+- `user.register`, `user.login`, `user.delete`, `user.update`
+- `session.create`, `session.delete`
+
+The audit log is queryable via `GET /api/v1/audit` (admin-only) with optional `user_id`, `action`, `limit`, and `offset` parameters.
+
+## Admin Dashboard
+
+The web client includes an admin section (`/admin`) protected by `AdminGuard`:
+
+| Route | Component | Description |
+|-------|-----------|-------------|
+| `/admin/users` | `UserManagement` | List, toggle admin, delete users |
+| `/admin/audit` | `AuditLog` | Searchable, paginated audit event viewer |
+
+The admin link appears in the navbar only for users with `is_admin=true`. State is managed by `admin-store.ts` and `push-store.ts` (Zustand).
