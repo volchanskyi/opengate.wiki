@@ -13,7 +13,7 @@ SQLite with the following configuration:
 
 ## Schema
 
-Six tables managed by `golang-migrate`:
+Seven tables managed by `golang-migrate`:
 
 ```
 ┌──────────────┐       ┌──────────────┐
@@ -41,14 +41,31 @@ Six tables managed by `golang-migrate`:
 
 The `devices.group_id` foreign key uses `ON DELETE CASCADE` — deleting a group removes all its devices.
 
+### AMT Devices Table
+
+The `amt_devices` table tracks Intel AMT devices connected via CIRA, independent from the agent `devices` table:
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `uuid` | TEXT PK | AMT device UUID (from ProtocolVersion message) |
+| `hostname` | TEXT | Device hostname |
+| `model` | TEXT | Hardware model string |
+| `firmware` | TEXT | AMT firmware version |
+| `status` | TEXT | `online` / `offline` |
+| `last_seen` | TEXT | ISO 8601 timestamp of last activity |
+
+The upsert logic preserves existing non-empty fields (hostname, model, firmware) when the new value is empty, allowing incremental enrichment of device metadata.
+
 ## Migrations
 
 Migrations live in `server/internal/db/migrations/` and use `golang-migrate`:
 
 ```
 server/internal/db/migrations/
-├── 001_initial.up.sql
+├── 001_initial.up.sql       # Core tables (users, groups, devices, sessions, push, audit)
 ├── 001_initial.down.sql
+├── 002_amt_devices.up.sql   # Intel AMT device tracking
+├── 002_amt_devices.down.sql
 └── ...
 ```
 

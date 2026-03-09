@@ -184,6 +184,46 @@ Security-relevant actions are recorded to the `audit_events` table via fire-and-
 
 The audit log is queryable via `GET /api/v1/audit` (admin-only) with optional `user_id`, `action`, `limit`, and `offset` parameters.
 
+## Intel AMT Management Presence Server (MPS)
+
+The server includes an MPS (`server/internal/mps/`) that accepts CIRA (Client Initiated Remote Access) connections from Intel AMT devices over TLS:
+
+```
+Intel AMT Device              MPS Server
+  │                              │
+  │──── TLS connect :4433 ──────►│  RSA 2048 server cert (TLS 1.2+)
+  │                              │
+  │──── ProtocolVersion ────────►│  UUID identifies device
+  │◄─── ProtocolVersion ────────│
+  │                              │
+  │──── ServiceRequest (auth) ──►│  APF handshake sequence
+  │◄─── ServiceAccept ──────────│
+  │──── UserAuthRequest ────────►│
+  │◄─── UserAuthSuccess ────────│
+  │                              │
+  │──── ServiceRequest (pfwd) ──►│
+  │◄─── ServiceAccept ──────────│
+  │──── GlobalRequest ──────────►│  tcpip-forward registration
+  │◄─── RequestSuccess ─────────│
+  │                              │
+  │◄────► Channel Open/Data ────►│  APF channels for port forwarding
+```
+
+### Key Design Decisions
+
+- **RSA 2048 certs**: Intel AMT firmware requires RSA keys (not ECDSA). The MPS cert is signed by the same ECDSA CA using `cert.SignMPS()`
+- **TLS 1.2 minimum**: Supports AMT 11.0+ firmware (2015+) while maintaining modern security
+- **APF protocol**: Based on SSH channel semantics (RFC 4254) with Intel extensions — message types for service request/accept, user auth, channel open/data/close, and port forwarding
+- **AMT device tracking**: Separate `amt_devices` table (UUID primary key, hostname, model, firmware, status) independent from the agent `devices` table
+- **Connection lifecycle**: Devices are set `online` on handshake completion, `offline` on disconnect, with per-device connection storage in `sync.Map`
+- **Port forwarding channels**: Each AMT device can open multiple APF channels for forwarding TCP traffic to internal network services (e.g., AMT WSMAN on port 16993)
+
+### Server Flag
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `-mps-listen` | `:4433` | MPS TLS address for Intel AMT CIRA connections |
+
 ## Admin Dashboard
 
 The web client includes an admin section (`/admin`) protected by `AdminGuard`:

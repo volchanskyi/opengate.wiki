@@ -46,6 +46,17 @@ dependabot/* PR → dependabot-dev → (CI) → main ──► dev (auto-sync)
 
 The `merge-to-main` job merges `dependabot-dev` directly into `main` (same gate as `dev`), then immediately syncs `main` back into `dev`. A nightly `sync-from-main` workflow (04:00 UTC) also syncs `main` → both `dev` and `dependabot-dev` as a safety net.
 
+## Certificate Hierarchy
+
+```
+OpenGate CA (ECDSA P-256, self-signed, 10yr)
+├── Server cert (ECDSA P-256, 1yr) — QUIC mTLS for agent connections
+├── Agent certs (ECDSA P-256, 1yr) — mTLS client certificates
+└── MPS cert (RSA 2048, 1yr) — Intel AMT CIRA connections (TLS 1.2+)
+```
+
+The MPS certificate uses RSA 2048 because Intel AMT firmware does not support ECDSA. Despite using a different key algorithm, it is signed by the same ECDSA CA. The MPS TLS listener allows TLS 1.2+ (vs TLS 1.3 for QUIC) to support AMT 11.0+ firmware (2015+).
+
 ## Key Dependencies
 
 ### Go (Server)
