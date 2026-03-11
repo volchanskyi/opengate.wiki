@@ -29,15 +29,12 @@ deploy/
 
 The Terraform configuration provisions:
 
-1. **VCN** (`10.0.0.0/16`) with internet gateway and route table
-2. **Public subnet** (`10.0.1.0/24`)
-3. **Security list** with ingress rules:
+**Security list** with ingress rules:
    - TCP 22 (SSH) — restricted to operator IP
    - TCP 80 (HTTP redirect)
    - TCP 443 (HTTPS)
    - TCP 4433 (MPS — Intel AMT CIRA)
    - UDP 9090 (QUIC agent connections)
-4. **Compute instance** — ARM64 (Ampere A1), Ubuntu 24.04
 
 ### Provisioning
 
