@@ -164,3 +164,25 @@ The following secrets should be configured in GitHub repository settings (`Setti
 - **Use strong JWT secrets** — minimum 32 random characters (`openssl rand -base64 32`)
 - **Restrict SSH access** — `ssh_allowed_cidr` should be a single IP (`x.x.x.x/32`), not a subnet
 - **Terraform state** — if using remote state (S3, OCI Object Storage), enable server-side encryption
+
+## Config Validation
+
+All deploy configs are statically analyzed in CI (the `Config Lint` job) and locally via `make lint-deploy`.
+
+| Tool | Target | What It Catches |
+|------|--------|-----------------|
+| `yamllint` | `deploy/**/*.yml`, `cloud-init.yaml` | YAML syntax, formatting, line length |
+| `terraform fmt -check` | `*.tf` | HCL formatting drift |
+| `terraform validate` | `*.tf` | Syntax errors, type mismatches, missing references |
+| `tflint` | `*.tf` | Best practices: naming, docs, unused declarations |
+| `docker compose config` | `docker-compose*.yml` | Compose schema, undefined services, env var refs |
+| `caddy fmt --diff` | `Caddyfile*` | Caddyfile formatting |
+| `caddy validate` | `Caddyfile*` | Directive validity, placeholder resolution |
+| `trivy config` | `deploy/`, `Dockerfile` | Security misconfigs (open ports, Dockerfile antipatterns) |
+| `validate-configs.sh` | All configs | Cross-file consistency (ports, env vars, tfvars completeness) |
+
+The integration test script (`deploy/tests/validate-configs.sh`) verifies:
+1. Every port in `docker-compose.yml` has a matching OCI security list rule AND UFW rule
+2. Every `${VAR}` in compose has an entry in `.env.example`
+3. Every required Terraform variable (no default) has an entry in `terraform.tfvars.example`
+4. `cloud-init.yaml` has the `#cloud-config` magic header

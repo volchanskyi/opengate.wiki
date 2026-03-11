@@ -73,7 +73,7 @@ The CI workflow contains **19 jobs** grouped by concern:
 | **Go** | `go-lint`, `go-unit`, `go-integration` | `go vet`, unit tests with coverage, QUIC integration tests |
 | **Web** | `web-lint`, `web-unit`, `web-integration` | ESLint; unit/component tests (with v8 coverage) + Vite build; integration tests |
 | **API Docs** | `deploy-api-docs` | Deploys OpenAPI spec + Scalar viewer to gh-pages (dev push only) |
-| **YAML** | `yaml-lint` | actionlint — validates GitHub Actions workflow syntax, expressions, and inputs |
+| **Config** | `config-lint` | actionlint, yamllint, `terraform fmt/validate`, tflint, `docker compose config`, `caddy fmt/validate`, Trivy IaC scan, cross-config integration tests |
 | **Golden** | `golden` | Cross-language wire format verification (needs `rust-test` artifact) |
 | **Security** | `security-audit` | govulncheck, cargo audit, npm audit |
 | **CodeQL** | `codeql-go`, `codeql-js`, `codeql-rust` | GitHub Code Scanning with `security-and-quality` queries |
