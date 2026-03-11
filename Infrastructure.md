@@ -4,17 +4,7 @@ OpenGate uses Infrastructure as Code (Terraform) to provision cloud resources an
 
 ## Cloud Provider
 
-**Oracle Cloud Always Free** (primary), Hetzner CAX11 (fallback).
-
-| Resource | Spec |
-|----------|------|
-| Shape | VM.Standard.A1.Flex (ARM64) |
-| OCPUs | 2 (up to 4 in Always Free) |
-| RAM | 12 GB (up to 24 GB in Always Free) |
-| Boot volume | 50 GB |
-| OS | Ubuntu 24.04 |
-
-Fly.io and Railway were eliminated — no UDP support for QUIC.
+Oracle Cloud
 
 ## Directory Layout
 
