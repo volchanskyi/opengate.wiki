@@ -13,4 +13,5 @@ Developer documentation for the OpenGate remote device management platform.
 | [[Database]] | SQLite schema, WAL mode, migrations |
 | [[Testing]] | Test layers, running tests, benchmarks |
 | [[CI Pipeline]] | Workflows, job graph, branch protection, auto-merge |
+| [[Container Images]] | Dockerfile, GHCR registry, multi-arch builds, image tags |
 | [[Security and Dependencies]] | CodeQL, vulnerability scanning, Dependabot, key dependencies |
