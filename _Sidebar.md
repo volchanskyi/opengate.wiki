@@ -9,4 +9,5 @@
 - [[Testing]]
 - [[CI Pipeline]]
 - [[Container Images]]
+- [[Infrastructure]]
 - [[Security and Dependencies]]
