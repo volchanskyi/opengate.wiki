@@ -45,6 +45,7 @@ The Terraform configuration provisions:
    - TCP 22 (SSH) — restricted to operator IP
    - TCP 80 (HTTP redirect)
    - TCP 443 (HTTPS)
+   - TCP 4433 (MPS — Intel AMT CIRA)
    - UDP 9090 (QUIC agent connections)
 4. **Compute instance** — ARM64 (Ampere A1), Ubuntu 24.04
 
@@ -71,7 +72,7 @@ On first boot the instance automatically:
 
 ```bash
 cd deploy
-cp .env.example .env   # set JWT_SECRET and DOMAIN
+cp .env.example .env   # fill in secrets (JWT_SECRET, AMT_PASS, DOMAIN)
 docker compose up -d
 ```
 
@@ -87,7 +88,7 @@ The server's HTTP port (8080) is only exposed to the Caddy container, not the ho
 docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d
 ```
 
-Staging uses offset ports (18080, 18443, 19090, 14433) and a hardcoded JWT secret. Designed for ephemeral smoke testing in the CD pipeline — spin up, test, tear down.
+Staging uses offset ports (18080, 18443, 19090, 14433) and a default ephemeral JWT secret (overridable via `STAGING_JWT_SECRET`). Designed for ephemeral smoke testing in the CD pipeline — spin up, test, tear down.
 
 ## Zero-Downtime Deployment (Blue-Green)
 
@@ -130,3 +131,51 @@ Grafana, Prometheus, and Loki are NOT exposed — access via SSH tunnel only (Ph
 - **QUIC**: mTLS with ECDSA P-256 certificates (server's `cert.NewManager`)
 - **MPS**: RSA 2048 TLS for Intel AMT compatibility
 - No plaintext HTTP in production
+
+## Secrets Management
+
+No secrets are committed to the repository. All sensitive values are injected at runtime.
+
+### Layers of Protection
+
+1. **`.gitignore`** — `.env`, `.env.*`, `*.pem`, `terraform.tfvars`, `*.auto.tfvars`, `*.tfstate` are all excluded from version control
+2. **Terraform `sensitive = true`** — OCI credentials (`tenancy_ocid`, `user_ocid`, `fingerprint`, `private_key_path`, `compartment_ocid`) and the SSH allowed CIDR are marked sensitive, preventing their values from appearing in `terraform plan/apply` output or logs
+3. **Docker Compose env vars** — All secrets are parameterized via `${VAR}` references, sourced from `.env` (not committed) or the shell environment
+4. **Example files only** — `.env.example` and `terraform.tfvars.example` contain placeholder values, never real credentials
+
+### Runtime Secrets Inventory
+
+| Secret | Source | Used By |
+|--------|--------|---------|
+| `JWT_SECRET` | `.env` or GitHub Secrets | Server (authentication) |
+| `AMT_USER` | `.env` or GitHub Secrets | Server (Intel AMT WSMAN) |
+| `AMT_PASS` | `.env` or GitHub Secrets | Server (Intel AMT WSMAN) |
+| `VAPID_CONTACT` | `.env` or GitHub Secrets | Server (Web Push, RFC 8292) |
+| `DOMAIN` | `.env` | Caddy (auto-TLS domain) |
+| `tenancy_ocid` | `terraform.tfvars` | Terraform (OCI provider) |
+| `user_ocid` | `terraform.tfvars` | Terraform (OCI provider) |
+| `fingerprint` | `terraform.tfvars` | Terraform (OCI API key) |
+| `private_key_path` | `terraform.tfvars` | Terraform (OCI API key PEM) |
+| `ssh_allowed_cidr` | `terraform.tfvars` | Terraform (firewall rules) |
+
+### GitHub Secrets (for CD pipeline)
+
+The following secrets should be configured in GitHub repository settings (`Settings > Secrets and variables > Actions`):
+
+| GitHub Secret | Purpose |
+|---------------|---------|
+| `DEPLOY_JWT_SECRET` | Production JWT signing key |
+| `DEPLOY_AMT_PASS` | Intel AMT WSMAN password |
+| `DEPLOY_SSH_PRIVATE_KEY` | SSH key for deploying to VPS |
+| `OCI_TENANCY_OCID` | Oracle Cloud tenancy OCID |
+| `OCI_USER_OCID` | Oracle Cloud user OCID |
+| `OCI_FINGERPRINT` | Oracle Cloud API key fingerprint |
+| `OCI_PRIVATE_KEY` | Oracle Cloud API private key (PEM contents) |
+
+### Best Practices
+
+- **Never commit `.env` or `terraform.tfvars`** — only `.env.example` and `terraform.tfvars.example` belong in version control
+- **Rotate secrets regularly** — JWT secret, AMT credentials, OCI API keys
+- **Use strong JWT secrets** — minimum 32 random characters (`openssl rand -base64 32`)
+- **Restrict SSH access** — `ssh_allowed_cidr` should be a single IP (`x.x.x.x/32`), not a subnet
+- **Terraform state** — if using remote state (S3, OCI Object Storage), enable server-side encryption
