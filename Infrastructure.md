@@ -110,8 +110,6 @@ Two layers of firewall (defense in depth):
 | 9090 | UDP | 0.0.0.0/0 | QUIC (agent connections, mTLS) |
 | 4433 | TCP | 0.0.0.0/0 | MPS (Intel AMT CIRA, TLS) |
 
-Grafana, Prometheus, and Loki are NOT exposed — access via SSH tunnel only (Phase D).
-
 ## TLS
 
 - **HTTPS**: Caddy handles automatic cert provisioning (Let's Encrypt, TLS 1.3)
