@@ -77,6 +77,29 @@ docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d
 
 Staging uses offset ports (18080, 18443, 19090, 14433) and a separate `.env.staging` file with secrets from GitHub environment configuration. Staging is persistent — it stays running between deployments, just like production. Access staging via SSH tunnel (`ssh -L 18080:127.0.0.1:18080 ubuntu@<VPS>`).
 
+## VPS
+
+How staging and production coexist on one VPS
+
+  VPS (single ARM64 instance)
+  ├── /opt/opengate/
+  │   ├── .env                    ← production secrets
+  │   ├── .env.staging            ← staging secrets
+  │   ├── docker-compose.yml      ← base config (shared)
+  │   ├── docker-compose.staging.yml ← staging overrides
+  │   ├── scripts/                ← deploy, rollback, smoke-test, common
+  │   └── caddy/
+  │       ├── Caddyfile           ← production (HTTPS, auto-TLS)
+  │       └── Caddyfile.staging   ← staging (HTTP only)
+  │
+  ├── Docker project: "opengate" (production)
+  │   ├── opengate-server    → port 8080 (internal)
+  │   └── opengate-caddy     → ports 80, 443
+  │
+  └── Docker project: "opengate-staging" (staging)
+      ├── opengate-server-staging → port 8080 (internal)
+      └── opengate-caddy-staging  → ports 18080, 18443
+
 ## Zero-Downtime Deployment (Blue-Green)
 
 1. "Blue" (current) serves on internal port 8080
