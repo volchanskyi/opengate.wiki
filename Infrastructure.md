@@ -146,8 +146,8 @@ No secrets are committed to the repository. All sensitive values are injected at
 
 ### Layers of Protection
 
-1. **`.gitignore`** — `.env`, `.env.*`, `*.pem`, `terraform.tfvars`, `*.auto.tfvars`, `*.tfstate` are all excluded from version control
-2. **Terraform `sensitive = true`** — OCI credentials (`tenancy_ocid`, `user_ocid`, `fingerprint`, `private_key_path`, `compartment_ocid`) and the SSH allowed CIDR are marked sensitive, preventing their values from appearing in `terraform plan/apply` output or logs
+1. **`.gitignore`** — `.env`, `.env.*`, `*.pem`, `terraform.tfvars`, `*.auto.tfvars`, `*.tfstate`, `tfplan` are all excluded from version control
+2. **Terraform `sensitive = true`** — OCI credentials (`tenancy_ocid`, `user_ocid`, `fingerprint`, `private_key_path`, `compartment_ocid`), the SSH allowed CIDR, and the `cd_nsg_id` output (stored as GitHub Secret) are marked sensitive, preventing their values from appearing in `terraform plan/apply` output or logs
 3. **Docker Compose env vars** — All secrets are parameterized via `${VAR}` references, sourced from `.env` (not committed) or the shell environment
 4. **Example files only** — `.env.example` and `terraform.tfvars.example` contain placeholder values, never real credentials
 
@@ -180,11 +180,14 @@ The following secrets should be configured in GitHub repository settings (`Setti
 | `DEPLOY_STAGING_AMT_PASS` | Staging Intel AMT password |
 | `DEPLOY_STAGING_VAPID_CONTACT` | Staging Web Push contact |
 | `DEPLOY_STAGING_DOMAIN` | Staging domain (`localhost`) |
+| `DEPLOY_HOST` | VPS public IP or hostname |
 | `DEPLOY_SSH_PRIVATE_KEY` | SSH key for deploying to VPS |
 | `OCI_TENANCY_OCID` | Oracle Cloud tenancy OCID |
 | `OCI_USER_OCID` | Oracle Cloud user OCID |
 | `OCI_FINGERPRINT` | Oracle Cloud API key fingerprint |
 | `OCI_PRIVATE_KEY` | Oracle Cloud API private key (PEM contents) |
+| `OCI_REGION` | Oracle Cloud region identifier |
+| `OCI_CD_NSG_ID` | NSG OCID for just-in-time SSH firewall rules |
 
 ### Best Practices
 

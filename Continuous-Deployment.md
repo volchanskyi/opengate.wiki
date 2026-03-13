@@ -122,6 +122,12 @@ ssh ubuntu@<VPS> "bash /opt/opengate/scripts/rollback.sh --mode staging"
 |--------|-------|---------|
 | `DEPLOY_SSH_PRIVATE_KEY` | repository | SSH key for VPS access |
 | `DEPLOY_HOST` | repository | VPS public IP or hostname |
+| `OCI_TENANCY_OCID` | repository | Oracle Cloud tenancy OCID |
+| `OCI_USER_OCID` | repository | Oracle Cloud user OCID |
+| `OCI_FINGERPRINT` | repository | Oracle Cloud API key fingerprint |
+| `OCI_PRIVATE_KEY` | repository | Oracle Cloud API private key (PEM) |
+| `OCI_REGION` | repository | Oracle Cloud region identifier |
+| `OCI_CD_NSG_ID` | repository | NSG OCID for just-in-time SSH firewall |
 | `DEPLOY_JWT_SECRET` | production env | Production JWT signing key |
 | `DEPLOY_AMT_PASS` | production env | Intel AMT password |
 | `DEPLOY_DOMAIN` | production env | Caddy auto-TLS domain |
