@@ -21,7 +21,7 @@ deploy/
 │   ├── Caddyfile             # Production reverse proxy (auto-TLS, security headers)
 │   └── Caddyfile.staging     # Staging (plain HTTP, port 80)
 ├── docker-compose.yml        # Production stack
-├── docker-compose.staging.yml  # Ephemeral staging overrides
+├── docker-compose.staging.yml  # Persistent staging overrides
 └── .env.example              # Environment variable template
 ```
 
@@ -75,7 +75,7 @@ The server's HTTP port (8080) is only exposed to the Caddy container, not the ho
 docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d
 ```
 
-Staging uses offset ports (18080, 18443, 19090, 14433) and a default ephemeral JWT secret (overridable via `STAGING_JWT_SECRET`). Designed for ephemeral smoke testing in the CD pipeline — spin up, test, tear down.
+Staging uses offset ports (18080, 18443, 19090, 14433) and a separate `.env.staging` file with secrets from GitHub environment configuration. Staging is persistent — it stays running between deployments, just like production. Access staging via SSH tunnel (`ssh -L 18080:127.0.0.1:18080 ubuntu@<VPS>`).
 
 ## Zero-Downtime Deployment (Blue-Green)
 
@@ -151,6 +151,12 @@ The following secrets should be configured in GitHub repository settings (`Setti
 |---------------|---------|
 | `DEPLOY_JWT_SECRET` | Production JWT signing key |
 | `DEPLOY_AMT_PASS` | Intel AMT WSMAN password |
+| `DEPLOY_VAPID_CONTACT` | Web Push contact email |
+| `DEPLOY_DOMAIN` | Caddy auto-TLS domain |
+| `DEPLOY_STAGING_JWT_SECRET` | Staging JWT signing key |
+| `DEPLOY_STAGING_AMT_PASS` | Staging Intel AMT password |
+| `DEPLOY_STAGING_VAPID_CONTACT` | Staging Web Push contact |
+| `DEPLOY_STAGING_DOMAIN` | Staging domain (`localhost`) |
 | `DEPLOY_SSH_PRIVATE_KEY` | SSH key for deploying to VPS |
 | `OCI_TENANCY_OCID` | Oracle Cloud tenancy OCID |
 | `OCI_USER_OCID` | Oracle Cloud user OCID |
@@ -171,7 +177,7 @@ All deploy configs are statically analyzed in CI (the `Config Lint` job) and loc
 
 | Tool | Target | What It Catches |
 |------|--------|-----------------|
-| `yamllint` | `deploy/**/*.yml`, `cloud-init.yaml` | YAML syntax, formatting, line length |
+| `yamllint` | `deploy/**/*.yml` (cloud-init.yaml excluded) | YAML syntax, formatting, line length |
 | `terraform fmt -check` | `*.tf` | HCL formatting drift |
 | `terraform validate` | `*.tf` | Syntax errors, type mismatches, missing references |
 | `tflint` | `*.tf` | Best practices: naming, docs, unused declarations |
@@ -183,6 +189,6 @@ All deploy configs are statically analyzed in CI (the `Config Lint` job) and loc
 
 The integration test script (`deploy/tests/validate-configs.sh`) verifies:
 1. Every port in `docker-compose.yml` has a matching OCI security list rule AND UFW rule
-2. Every `${VAR}` in compose has an entry in `.env.example`
+2. Every `${VAR}` in `docker-compose.yml` and `docker-compose.staging.yml` has an entry in `.env.example`
 3. Every required Terraform variable (no default) has an entry in `terraform.tfvars.example`
 4. `cloud-init.yaml` has the `#cloud-config` magic header

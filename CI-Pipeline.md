@@ -61,6 +61,15 @@ dev (features) ───────────────────┘    �
               Go Benchmarks              Rust Benchmarks
                     │                           │
                     └────── stored in gh-pages ──┘
+
+        Build & Push Container Image
+        (main push / CI success on dev)
+                    │
+                    ▼
+              CD Workflow (cd.yml)
+              ├─ resolve-tag
+              ├─ deploy-staging → smoke-test → teardown
+              └─ deploy-production (manual approval) → health-check → [rollback]
 ```
 
 ## Jobs

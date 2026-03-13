@@ -8,6 +8,7 @@
 - [[Database]]
 - [[Testing]]
 - [[CI Pipeline]]
+- [[Continuous Deployment]]
 - [[Container Images]]
 - [[Infrastructure]]
 - [[Security and Dependencies]]
