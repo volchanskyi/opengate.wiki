@@ -68,7 +68,7 @@ dev (features) ───────────────────┘    �
                     ▼
               CD Workflow (cd.yml)
               ├─ resolve-tag
-              ├─ deploy-staging → smoke-test → teardown
+              ├─ deploy-staging (manual approval) → smoke-test → [rollback]
               └─ deploy-production (manual approval) → health-check → [rollback]
 ```
 
