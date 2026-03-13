@@ -62,7 +62,7 @@ dev (features) ───────────────────┘    �
                     │                           │
                     └────── stored in gh-pages ──┘
 
-        Build & Push Container Image
+        Build & Push Container Image Workflow
         (main push / CI success on dev)
                     │
                     ▼
