@@ -83,7 +83,7 @@ Similarly, rollback tags are stored separately:
 | `GET /api/v1/health` | Yes | Yes | 200, `{"status":"ok"}` |
 | `POST /api/v1/auth/register` | Yes | No | 201 + JWT |
 | `GET /api/v1/groups` (with JWT) | Yes | No | 200 |
-| `GET /ws/relay/test-token?side=browser` | Yes | No | 400 or 401 (route exists) |
+| `GET /ws/relay/test-token?side=browser` | Yes | No | non-404 (route exists) |
 
 Production uses health-only checks because the same image was already validated in staging, and running auth tests would create test users in the production database.
 
