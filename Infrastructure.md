@@ -65,9 +65,10 @@ docker compose up -d
 
 Services:
 - **server** — OpenGate Go server (GHCR image), exposes ports 9090/UDP (QUIC) and 4433 (MPS) directly
-- **caddy** — Reverse proxy on ports 80/443, auto-TLS via Let's Encrypt, HTTP/3
+- **web-init** — One-shot init container that copies web assets from the server image into a shared `web-assets` volume (runs once per deploy, `restart: "no"`)
+- **caddy** — Reverse proxy + SPA file server on ports 80/443, auto-TLS via Let's Encrypt, HTTP/3
 
-The server's HTTP port (8080) is only exposed to the Caddy container, not the host.
+The server's HTTP port (8080) is only exposed to the Caddy container, not the host. Caddy serves the React SPA from `/srv/web` (mounted read-only from the `web-assets` volume) with `try_files` fallback to `index.html` for client-side routing.
 
 ### Staging
 
@@ -93,12 +94,14 @@ How staging and production coexist on one VPS
   │       └── Caddyfile.staging   ← staging (HTTP only)
   │
   ├── Docker project: "opengate" (production)
-  │   ├── opengate-server    → port 8080 (internal)
-  │   └── opengate-caddy     → ports 80, 443
+  │   ├── opengate-server     → port 8080 (internal)
+  │   ├── opengate-web-init   → copies /srv/web to shared volume (exits)
+  │   └── opengate-caddy      → ports 80, 443
   │
   └── Docker project: "opengate-staging" (staging)
-      ├── opengate-server-staging → port 8080 (internal)
-      └── opengate-caddy-staging  → ports 18080, 18443
+      ├── opengate-server-staging  → port 8080 (internal)
+      ├── opengate-web-init-staging → copies /srv/web to shared volume (exits)
+      └── opengate-caddy-staging   → ports 18080, 18443
 
 ## Zero-Downtime Deployment (Blue-Green)
 
@@ -116,7 +119,9 @@ Production Caddyfile provides:
 - Automatic HTTPS (Let's Encrypt, TLS 1.3)
 - HTTP/3 support (UDP 443)
 - Security headers (HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy)
-- Health-check-based reverse proxy to the Go server
+- `handle /api/*` and `handle /ws/*` — reverse proxy to Go server (with health check)
+- `handle` (catch-all) — serves React SPA from `/srv/web` with `try_files {path} /index.html` fallback
+- Cache headers: Vite hashed assets (`/assets/*`) get `immutable` with 1-year max-age; `index.html` gets `no-cache`
 - Gzip compression
 - JSON access logs
 

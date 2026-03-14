@@ -21,6 +21,7 @@ The CD pipeline runs automatically when a new container image is built and pushe
 | Component | Production | Staging |
 |-----------|-----------|---------|
 | Server container | `opengate-server` | `opengate-server-staging` |
+| Web-init container | `opengate-web-init` | `opengate-web-init-staging` |
 | Caddy container | `opengate-caddy` | `opengate-caddy-staging` |
 | HTTP port | 80 | 18080 |
 | HTTPS port | 443 | 18443 |
@@ -80,11 +81,14 @@ Similarly, rollback tags are stored separately:
 | Endpoint | Staging | Production | Expected |
 |----------|---------|-----------|----------|
 | `GET /api/v1/health` | Yes | Yes | 200, `{"status":"ok"}` |
+| `GET /` | Yes | Yes | 200, HTML with `<div id="root">` |
+| `GET /devices` | Yes | Yes | 200 (SPA fallback) |
+| `GET /vite.svg` | Yes | Yes | 200 (static file) |
 | `POST /api/v1/auth/register` | Yes | No | 201 + JWT |
 | `GET /api/v1/groups` (with JWT) | Yes | No | 200 |
 | `GET /ws/relay/test-token?side=browser` | Yes | No | non-404 (route exists) |
 
-Production uses health-only checks because the same image was already validated in staging, and running auth tests would create test users in the production database.
+Production uses health + web UI checks because the same image was already validated in staging, and running auth tests would create test users in the production database.
 
 ## Rollback
 
