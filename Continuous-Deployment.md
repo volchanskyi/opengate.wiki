@@ -61,9 +61,9 @@ All scripts live in `deploy/scripts/` and run on the VPS via SSH. Pure bash, no 
 
 | Script | Purpose |
 |--------|---------|
-| `common.sh` | Shared functions: `log()`, `fail()`, `wait_healthy()`, `compose_cmd()`, `env_file()`, `prev_tag_file()`, `set_env_var()` |
+| `common.sh` | Shared functions: `log()`, `fail()`, `wait_healthy()`, `compose_cmd()`, `env_file()`, `prev_tag_file()`, `set_env_var()`, `validate_mode()`, `redeploy()`, `container_name()` |
 | `deploy.sh` | Pull image, save previous tag, update compose, wait for health. Usage: `deploy.sh --mode <staging\|production> --tag <tag>` |
-| `smoke-test.sh` | Post-deploy validation. Usage: `smoke-test.sh --host <host> --port <port> --mode <mode>` |
+| `smoke-test.sh` | Post-deploy validation. Usage: `smoke-test.sh --mode <mode> --domain <domain>` (production) or `smoke-test.sh --mode <mode> --host <host> --port <port>` (staging) |
 | `rollback.sh` | Revert to previous image tag. Usage: `rollback.sh --mode <staging\|production>` |
 
 ### Environment Isolation

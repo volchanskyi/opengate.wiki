@@ -46,6 +46,16 @@ dependabot/* PR → dependabot-dev → (CI) → main ──► dev (auto-sync)
 
 The `merge-to-main` job merges `dependabot-dev` directly into `main` (same gate as `dev`), then immediately syncs `main` back into `dev`. A nightly `sync-from-main` workflow (04:00 UTC) also syncs `main` → both `dev` and `dependabot-dev` as a safety net.
 
+## Logging and Token Redaction
+
+Session tokens are sensitive routing credentials. All log and audit entries redact tokens to their first 8 characters (e.g., `abcdef12...`) using the `redactToken()` helper. This applies to:
+
+- Agent connection logs (`agentapi/conn.go`) — session accept/reject
+- Relay handler logs (`api/handlers_relay.go`) — registration and peer wait errors
+- Audit logs (`api/handlers_sessions.go`) — session deletion events
+
+Deploy scripts use `set_env_var()` with atomic grep+mv (not sed) to avoid regex injection when updating `.env` files on the VPS.
+
 ## Certificate Hierarchy
 
 ```
