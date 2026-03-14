@@ -52,8 +52,7 @@ ssh -L 18080:127.0.0.1:18080 ubuntu@<VPS>
 | Event | Staging | Production |
 |-------|---------|------------|
 | Image build completes on `main` | Manual approval | Manual approval (after staging passes) |
-| `workflow_dispatch` with `image_tag` | Manual approval (unless `skip_staging`) | Manual approval |
-| `workflow_dispatch` with `skip_staging: true` | Skipped | Manual approval |
+| `workflow_dispatch` with `image_tag` | Manual approval | Manual approval (after staging passes) |
 
 ## Deploy Scripts
 
@@ -140,11 +139,8 @@ ssh ubuntu@<VPS> "bash /opt/opengate/scripts/rollback.sh --mode staging"
 ## Manual Deploy
 
 ```bash
-# Deploy a specific image tag
+# Deploy a specific image tag (staging runs first, then production)
 gh workflow run cd.yml -f image_tag=sha-abc1234
-
-# Deploy and skip staging (emergency only)
-gh workflow run cd.yml -f image_tag=sha-abc1234 -f skip_staging=true
 ```
 
 ## Concurrency
