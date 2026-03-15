@@ -6,6 +6,12 @@ The project follows a strict test-first approach. All logic is covered before sh
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
+│                          Load Tests                                 │
+│  k6 HTTP/WS scenarios + Go QUIC harness (staging, on-demand)        │
+├─────────────────────────────────────────────────────────────────────┤
+│                         E2E (Playwright)                            │
+│  Auth flows, device list, admin panel, navigation — via docker      │
+├─────────────────────────────────────────────────────────────────────┤
 │                        Golden (cross-language)                      │
 │  Rust generates binary fixtures  →  Go verifies bit-identical       │
 ├─────────────────────────────────────────────────────────────────────┤
@@ -33,6 +39,9 @@ The project follows a strict test-first approach. All logic is covered before sh
 | **Golden** | Rust generates → Go verifies | `testdata/golden/` |
 | **Web Unit** | Vitest + React Testing Library | `web/src/**/*.test.{ts,tsx}` |
 | **Web Integration** | Vitest + React Testing Library | `web/tests/integration/**/*.test.tsx` |
+| **E2E** | Playwright (Chromium) | `web/e2e/*.spec.ts` |
+| **Load (HTTP)** | k6 | `load/k6/scenarios/` |
+| **Load (QUIC)** | Go harness | `server/tests/loadtest/` |
 
 ## Running Tests Locally
 
@@ -44,6 +53,9 @@ make test-rust          # Rust workspace
 make test-web           # React / TypeScript
 make test-coverage      # Go coverage report printed to stdout
 make golden             # Regenerate golden fixtures and verify cross-language compat
+make e2e                # Playwright E2E via docker-compose.test.yml
+make load-test          # k6 HTTP/WS load tests against localhost:8080
+make load-test-quic     # Go QUIC load harness (100 concurrent agents)
 ```
 
 ### Individual commands
@@ -81,3 +93,70 @@ cd agent && cargo bench -p mesh-protocol
 ### Regression threshold
 
 **120%** — the bench workflow fails if any benchmark is more than 20% slower than the stored baseline. Historical charts are viewable on GitHub Pages.
+
+## End-to-End Tests (Playwright)
+
+E2E tests run Playwright against a real server instance via `deploy/docker-compose.test.yml`. The test environment uses a single server container built from source with tmpfs storage.
+
+### Test suites
+
+| Suite | Tests | Description |
+|-------|-------|-------------|
+| `auth.spec.ts` | 5 | Register, login (valid/invalid), logout, expired token |
+| `device-list.spec.ts` | 3 | Empty state, group creation, device listing |
+| `admin.spec.ts` | 3 | Non-admin blocked, user list, audit log |
+| `navigation.spec.ts` | 4 | Unauthenticated redirects, SPA routing |
+
+### Fixtures
+
+Custom Playwright fixtures in `web/e2e/fixtures.ts` provide:
+- `testUser` — registers a fresh user via API before each test
+- `authedPage` — a page with auth token pre-injected into localStorage
+
+### Configuration
+
+- **CI**: `web/playwright.config.ts` — targets `http://localhost:8080` (docker-compose)
+- **Staging**: `web/playwright.staging.config.ts` — targets `http://127.0.0.1:18080` (SSH tunnel)
+
+### Running locally
+
+```bash
+# Bring up test server, run Playwright, tear down
+make e2e
+
+# Or manually:
+cd deploy && docker compose -f docker-compose.test.yml up -d --build --wait
+cd web && npx playwright test
+cd deploy && docker compose -f docker-compose.test.yml down -v
+```
+
+## Load Tests
+
+### k6 HTTP/WS Scenarios
+
+Three k6 scenarios in `load/k6/scenarios/`:
+
+| Scenario | VUs | Duration | Thresholds |
+|----------|-----|----------|------------|
+| `api-baseline.js` | 50 | 2 min | p95 < 200ms, errors < 0.1% |
+| `relay-throughput.js` | 20 | 1 min | p95 relay latency < 50ms |
+| `concurrent-agents.js` | 100 | 2 min | p99 < 500ms, errors < 0.1% |
+
+Each scenario registers a test user in `setup()`, then exercises API endpoints (health, groups, devices, sessions) under load.
+
+### Go QUIC Load Harness
+
+`server/tests/loadtest/main.go` spawns N concurrent goroutines, each performing the full mTLS QUIC handshake and agent registration. Reports p50/p95/p99 latency for connect, handshake, and register phases.
+
+```bash
+# Default: 100 agents against localhost
+cd server && go run ./tests/loadtest/ -agents=100 -addr=127.0.0.1:9090
+
+# Custom agent count and address
+cd server && go run ./tests/loadtest/ -agents=500 -addr=staging.example.com:9090
+```
+
+### CI integration
+
+- **E2E** runs on every push and gates `merge-to-main`
+- **Load tests** run on `workflow_dispatch` and weekly schedule only (not on every push)

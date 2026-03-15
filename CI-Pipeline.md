@@ -40,7 +40,12 @@ dev (features) ───────────────────┘    �
         SonarCloud Analysis     (needs Go unit + Rust test + Web unit)
         └─ downloads coverage artifacts from all 3 test jobs
                │
-               └─────────────── all 15 jobs must pass ────────────────────┐
+        E2E (Playwright)       (needs all prior checks)
+        └─ docker-compose.test.yml → Playwright → tear down
+               │
+        Load Test (k6)         (dispatch/schedule only — not gated)
+               │
+               └─────────────── all gate jobs must pass ──────────────────┐
                                                                         ▼
                                                     Auto-merge {dev|dependabot-dev} → main
                                                     └─ Update coverage badge (only on push to dev)
@@ -74,7 +79,7 @@ dev (features) ───────────────────┘    �
 
 ## Jobs
 
-The CI workflow contains **19 jobs** grouped by concern:
+The CI workflow contains **21 jobs** grouped by concern:
 
 | Group | Jobs | Purpose |
 |-------|------|---------|
@@ -87,7 +92,9 @@ The CI workflow contains **19 jobs** grouped by concern:
 | **Security** | `security-audit` | govulncheck, cargo audit, npm audit |
 | **CodeQL** | `codeql-go`, `codeql-js`, `codeql-rust` | GitHub Code Scanning with `security-and-quality` queries |
 | **SonarCloud** | `sonarcloud` | Static analysis + coverage aggregation via SonarSource scan action |
-| **Merge** | `merge-to-main` | Auto-merge `dev` or `dependabot-dev` → `main` after all 15 gate jobs pass; updates coverage badge on `dev` pushes |
+| **E2E** | `e2e` | Playwright end-to-end tests via `docker-compose.test.yml` (needs all prior checks) |
+| **Load** | `load-test` | k6 HTTP/WS load test scenarios (on-demand/scheduled only) |
+| **Merge** | `merge-to-main` | Auto-merge `dev` or `dependabot-dev` → `main` after all gate jobs pass (including E2E); updates coverage badge on `dev` pushes |
 | **Sync** | `sync-branches` | Sync `main` back to the other branch after a successful merge (runs as a separate job so sync failures don't block the merge or badge update) |
 | **Notify** | `notify-failure` | Auto-creates GitHub Issues when any job fails (push/schedule/dispatch only — not PRs). One issue per failed job per branch, with error log excerpts. |
 
