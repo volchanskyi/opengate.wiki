@@ -73,6 +73,10 @@ const { data, error } = await api.GET('/api/v1/groups');
 | `/api/v1/sessions` | POST | JWT | Create a remote session |
 | `/api/v1/sessions` | GET | JWT | List sessions (requires `device_id` query param) |
 | `/api/v1/sessions/{token}` | DELETE | JWT | Delete a session |
+| `/api/v1/amt/devices` | GET | JWT | List Intel AMT devices |
+| `/api/v1/amt/devices/{uuid}` | GET | JWT | Get AMT device details |
+| `/api/v1/amt/devices/{uuid}/power` | POST | JWT | Send AMT power command (on/cycle/soft-off/hard-reset) |
+| `/ws/relay/{token}` | GET | Token | WebSocket relay (bidirectional agent↔browser pipe) |
 
 ## Authentication
 

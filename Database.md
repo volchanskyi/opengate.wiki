@@ -16,30 +16,42 @@ SQLite with the following configuration:
 Seven tables managed by `golang-migrate`:
 
 ```
-┌──────────────┐       ┌──────────────┐
-│    users     │       │   groups     │
-│──────────────│       │──────────────│
-│ id           │       │ id           │
-│ username     │       │ name         │
-│ password     │       │ description  │
-│ created_at   │       │ created_at   │
-│ updated_at   │       │ updated_at   │
-└──────────────┘       └──────┬───────┘
-                              │ 1
-                              │
-                              │ N (ON DELETE CASCADE)
-                       ┌──────▼───────┐
-                       │   devices    │
-                       │──────────────│
-                       │ id           │
-                       │ agent_id     │
-                       │ hostname     │
-                       │ group_id     │─── FK → groups.id
-                       │ ...          │
-                       └──────────────┘
+┌─────────────────────┐       ┌─────────────────────┐
+│       users         │       │      groups_         │
+│─────────────────────│       │─────────────────────│
+│ id            PK    │◄──┐   │ id            PK    │
+│ email         UQ    │   │   │ name                │
+│ password_hash       │   ├───│ owner_id      FK    │
+│ display_name        │   │   │ created_at          │
+│ is_admin            │   │   │ updated_at          │
+│ created_at          │   │   └──────────┬──────────┘
+│ updated_at          │   │              │ 1:N (CASCADE)
+└─────────────────────┘   │   ┌──────────▼──────────┐
+                          │   │      devices         │
+┌─────────────────────┐   │   │─────────────────────│
+│  agent_sessions     │   │   │ id            PK    │
+│─────────────────────│   │   │ group_id      FK    │
+│ token         PK    │   │   │ hostname            │
+│ device_id     FK    │───┤   │ os                  │
+│ user_id       FK    │───┤   │ status              │
+│ created_at          │   │   │ last_seen           │
+└─────────────────────┘   │   │ created_at          │
+                          │   │ updated_at          │
+┌─────────────────────┐   │   └─────────────────────┘
+│ web_push_subscriptions│  │
+│─────────────────────│   │   ┌─────────────────────┐
+│ endpoint      PK    │   │   │    audit_events      │
+│ user_id       FK    │───┘   │─────────────────────│
+│ p256dh              │       │ id        PK (auto)  │
+│ auth                │       │ user_id              │
+└─────────────────────┘       │ action               │
+                              │ target               │
+                              │ details              │
+                              │ created_at           │
+                              └─────────────────────┘
 ```
 
-The `devices.group_id` foreign key uses `ON DELETE CASCADE` — deleting a group removes all its devices.
+The `devices.group_id` foreign key uses `ON DELETE CASCADE` — deleting a group removes all its devices. The `agent_sessions.device_id` foreign key also cascades on delete.
 
 ### AMT Devices Table
 

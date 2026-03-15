@@ -33,6 +33,7 @@ The Terraform configuration provisions:
    - TCP 22 (SSH) — restricted to operator IP
    - TCP 80 (HTTP redirect)
    - TCP 443 (HTTPS)
+   - UDP 443 (HTTP/3 — Caddy QUIC)
    - TCP 4433 (MPS — Intel AMT CIRA)
    - UDP 9090 (QUIC agent connections)
 
@@ -103,13 +104,9 @@ How staging and production coexist on one VPS
       ├── opengate-web-init-staging → copies /srv/web to shared volume (exits)
       └── opengate-caddy-staging   → ports 18080, 18443
 
-## Zero-Downtime Deployment (Blue-Green)
+## Deployment Strategy
 
-1. "Blue" (current) serves on internal port 8080
-2. Deploy "green" (new) on internal port 8081
-3. Health-check green: `GET /api/v1/health`
-4. If healthy: update Caddy upstream, drain blue
-5. If unhealthy: tear down green, blue continues
+**Rolling replace** — `docker compose pull && docker compose up -d` recreates the server container while Caddy's health check detects the new container. Downtime is 5-15 seconds (container start + healthcheck interval). See [[Continuous Deployment]] for full pipeline details.
 
 QUIC (port 9090/UDP): agents reconnect within seconds via QUIC connection migration — no special handling needed.
 

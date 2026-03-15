@@ -86,7 +86,7 @@ The MPS certificate uses RSA 2048 because Intel AMT firmware does not support EC
 |-----------|---------|
 | `quinn` 0.11 | QUIC transport |
 | `rustls` 0.23 | TLS implementation |
-| `rcgen` 0.13 | Certificate generation |
+| `rcgen` 0.14 | Certificate generation |
 | `rmp-serde` 1 | MessagePack codec |
 | `tokio` 1 | Async runtime |
 | `async-trait` 0.1 | Object-safe async traits (`ScreenCapture`) |

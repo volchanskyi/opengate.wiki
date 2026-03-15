@@ -27,8 +27,8 @@ Multi-stage build in the repository root (`/Dockerfile`):
 
 | Stage | Base image | Purpose |
 |---|---|---|
-| `web-build` | `node:22-alpine` | Install npm dependencies, build React SPA (`npm run build`) |
-| `server-build` | `golang:1.24-alpine` | Download Go modules, compile `meshserver` binary (`CGO_ENABLED=0`) |
+| `web-build` | `node:24-alpine` | Install npm dependencies, build React SPA (`npm run build`) |
+| `server-build` | `golang:1.26-alpine` | Download Go modules, compile `meshserver` binary (`CGO_ENABLED=0`) |
 | Final | `alpine:3.20` | Minimal runtime with the binary and web assets |
 
 The Go binary uses `modernc.org/sqlite` (pure Go), so `CGO_ENABLED=0` produces a fully static binary.
@@ -46,6 +46,7 @@ The container runs as a non-root `opengate` user by default.
 
 **Exposed ports:**
 - `8080` (TCP) — HTTP REST API
+- `4433` (TCP) — MPS (Intel AMT CIRA)
 - `9090/udp` — QUIC agent connections (mTLS)
 
 **Required environment:**
@@ -53,7 +54,7 @@ The container runs as a non-root `opengate` user by default.
 
 **Default entrypoint:**
 ```
-meshserver -listen :8080 -quic-listen :9090 -data-dir /data
+meshserver -listen :8080 -quic-listen :9090 -mps-listen :4433 -data-dir /data
 ```
 
 **Volumes:**
@@ -67,7 +68,7 @@ docker build -t opengate-server .
 
 # Run
 docker run -e JWT_SECRET=changeme \
-  -p 8080:8080 -p 9090:9090/udp \
+  -p 8080:8080 -p 4433:4433 -p 9090:9090/udp \
   -v opengate-data:/data \
   opengate-server
 
@@ -81,7 +82,7 @@ curl http://localhost:8080/api/v1/health
 The `build-image.yml` GitHub Actions workflow triggers on pushes to `main`:
 
 ```
-dev push → CI (14 gates) → merge-to-main → pushes to main
+dev push → CI (15 gates) → merge-to-main → pushes to main
   → build-image.yml fires
     → multi-arch build (amd64 + arm64)
     → push to GHCR with sha + latest tags
