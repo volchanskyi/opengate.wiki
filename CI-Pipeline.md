@@ -51,7 +51,11 @@ dev (features) ───────────────────┘    �
                                                     └─ Update coverage badge (only on push to dev)
                                                                         │
                                                                         ▼
-                                                    Sync branches (needs merge-to-main)
+                                                    Auto-tag release (needs merge-to-main)
+                                                    └─ Conventional commits → semver bump → CHANGELOG.md + git tag
+                                                                        │
+                                                                        ▼
+                                                    Sync branches (needs merge-to-main, auto-tag)
                                                     └─ Sync main → other branch (loop-safe via GITHUB_TOKEN)
 
                └─────────────── any job fails (non-PR) ─────────────────┐
@@ -79,7 +83,7 @@ dev (features) ───────────────────┘    �
 
 ## Jobs
 
-The CI workflow contains **21 jobs** grouped by concern:
+The CI workflow contains **22 jobs** grouped by concern:
 
 | Group | Jobs | Purpose |
 |-------|------|---------|
@@ -95,6 +99,7 @@ The CI workflow contains **21 jobs** grouped by concern:
 | **E2E** | `e2e` | Playwright end-to-end tests via `docker-compose.test.yml` (needs all prior checks) |
 | **Load** | `load-test` | k6 HTTP/WS load test scenarios (on-demand/scheduled only) |
 | **Merge** | `merge-to-main` | Auto-merge `dev` or `dependabot-dev` → `main` after all gate jobs pass (including E2E); updates coverage badge on `dev` pushes |
+| **Auto-tag** | `auto-tag` | Determines semver bump from conventional commits, generates Keep a Changelog entry, commits CHANGELOG.md, and pushes a git tag (triggers `release-agent.yml`) |
 | **Sync** | `sync-branches` | Sync `main` back to the other branch after a successful merge (runs as a separate job so sync failures don't block the merge or badge update) |
 | **Notify** | `notify-failure` | Auto-creates GitHub Issues when any job fails (push/schedule/dispatch only — not PRs). One issue per failed job per branch, with error log excerpts. |
 
@@ -160,6 +165,28 @@ The `notify-failure` job runs when any upstream job fails on `push`, `schedule`,
 - Body truncated to 60,000 chars with a link to the full run if the log is very large
 
 **No auto-close on success:** Issues are not automatically closed when the job passes again. Engineers must manually close after investigation to prevent masking flaky tests.
+
+## Auto-Tagging and Changelog
+
+After `merge-to-main` succeeds, the `auto-tag` job analyzes the merged conventional commits to determine the appropriate semver bump:
+
+| Commit Pattern | Bump |
+|----------------|------|
+| `BREAKING CHANGE` in body or `!:` in subject | Major |
+| `feat(scope): ...` | Minor |
+| `fix(scope): ...` | Patch |
+| `ci:`, `docs:`, `style:`, `refactor:`, `test:` | Skip (no tag) |
+
+The job then:
+
+1. **Generates a changelog entry** in [Keep a Changelog](https://keepachangelog.com/) format, categorizing commits into Added (feat), Fixed (fix), and Changed (refactor/perf) sections
+2. **Commits** `CHANGELOG.md` with `[skip ci]` to prevent infinite loops
+3. **Tags** the commit with the new version (e.g., `v0.2.0`)
+4. **Pushes** using `SYNC_TOKEN` (PAT) so the tag push triggers downstream workflows like `release-agent.yml`
+
+**Idempotency:** If the tag already exists (e.g., re-run), the job exits cleanly without error.
+
+**Concurrency:** Uses `concurrency: { group: auto-tag, cancel-in-progress: false }` to serialize tag operations, preventing race conditions from concurrent merges.
 
 ## Branch Protection
 

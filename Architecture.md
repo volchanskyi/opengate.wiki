@@ -50,6 +50,17 @@ On first connection, the server signs an ECDSA P-256 client certificate for the 
 
 The control stream carries a binary handshake (`ServerHello`/`AgentHello`) followed by MessagePack-encoded control messages for registration, heartbeats, and session negotiation.
 
+### Agent Binary (`mesh-agent`)
+
+The `mesh-agent` binary (`agent/crates/mesh-agent/src/main.rs`) is the entry point for the Rust agent. It handles:
+
+- **QUIC mTLS connection**: Connects to the server using `quinn` with ALPN protocol `"opengate"`, client cert from the agent's identity, and the server CA for root verification
+- **Binary handshake**: Reads `ServerHello`, sends `AgentHello` with SHA-384 cert hash and random nonce
+- **Registration**: Sends `AgentRegister` with hostname, OS, architecture, version, and capabilities (RemoteDesktop, Terminal, FileManager)
+- **Control loop**: Dispatches `SessionRequest` (spawns session handler), `AgentUpdate` (applies binary update, exits with code 42 for systemd restart), and handles pings
+- **Reconnection**: Exponential backoff (1s→30s cap, 10 max attempts) via `reconnect_with_backoff`
+- **Graceful shutdown**: `tokio::select!` on SIGINT/SIGTERM with systemd `sd_notify` lifecycle notifications
+
 ### Web → Server (HTTP + JWT)
 
 Standard HTTP with JWT bearer-token authentication. Passwords are bcrypt-hashed and stored in SQLite. The REST API is defined by an OpenAPI 3.0.3 spec (`api/openapi.yaml`) and served by an `oapi-codegen` strict server on a chi v5 router. The same spec generates TypeScript types for the web client via `openapi-typescript` + `openapi-fetch`. See [[API Reference]] for endpoint details.
