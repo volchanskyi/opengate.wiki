@@ -140,6 +140,8 @@ ssh ubuntu@<VPS> "bash /opt/opengate/scripts/rollback.sh --mode staging"
 | `DEPLOY_STAGING_DOMAIN` | staging env | Staging domain (`localhost`) |
 | `DEPLOY_STAGING_VAPID_CONTACT` | staging env | Web Push contact (staging) |
 
+`OPENGATE_GITHUB_REPO` is derived from `${{ github.repository }}` automatically — no secret required. It enables the server to auto-sync agent manifests from GitHub Releases on startup.
+
 ## Manual Deploy
 
 ```bash
