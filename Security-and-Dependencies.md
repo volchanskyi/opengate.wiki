@@ -46,6 +46,51 @@ dependabot/* PR → dependabot-dev → (CI) → main ──► dev (auto-sync)
 
 The `merge-to-main` job merges `dependabot-dev` directly into `main` (same gate as `dev`), then immediately syncs `main` back into `dev`. A nightly `sync-from-main` workflow (04:00 UTC) also syncs `main` → both `dev` and `dependabot-dev` as a safety net.
 
+## API Security Hardening
+
+### Access Control (IDOR Prevention)
+
+All resource endpoints enforce ownership checks before granting access:
+
+| Resource | Authorization rule |
+|----------|-------------------|
+| Device | User must own the device's group, or be admin |
+| Group | User must own the group, or be admin |
+| Session | User must have created the session, or be admin |
+| AMT devices | Admin only |
+| Enrollment tokens | Admin only |
+| Audit log | Admin only |
+| User management | Admin only (self-read allowed) |
+
+The `isGroupOwner()` helper resolves ownership by querying `device → group → group.owner_id` and comparing against the authenticated user. Admins bypass all ownership checks.
+
+Non-admin users listing devices without a `group_id` filter receive only devices belonging to their own groups via `ListDevicesForOwner()`.
+
+### Input Validation
+
+- **Password length**: 8–72 characters enforced at registration (72 is the bcrypt truncation limit)
+- **Request body size**: 1 MB limit via `MaxBodySize` middleware on all API endpoints
+- **Duplicate email**: Registration checks for existing email before insert, returns generic "registration failed" to prevent account enumeration
+
+### Error Sanitization
+
+All API error responses return generic messages. Internal error details (SQL errors, stack traces, file paths) are logged server-side but never exposed to clients. Custom error handlers override the oapi-codegen defaults.
+
+### Security Headers
+
+The API server adds defense-in-depth headers via `SecurityHeaders` middleware:
+
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+
+Caddy adds additional headers in production:
+
+- `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`
+- `Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' wss:; frame-ancestors 'none'`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()`
+- `-Server` (strip server identity)
+
 ## Logging and Token Redaction
 
 Session tokens are sensitive routing credentials. All log and audit entries redact tokens to their first 8 characters (e.g., `abcdef12...`) using the `redactToken()` helper. This applies to:
