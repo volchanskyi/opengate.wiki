@@ -13,7 +13,7 @@ SQLite with the following configuration:
 
 ## Schema
 
-Seven tables managed by `golang-migrate`:
+Nine tables managed by `golang-migrate`:
 
 ```
 ┌─────────────────────┐       ┌─────────────────────┐
@@ -51,7 +51,30 @@ Seven tables managed by `golang-migrate`:
                               └─────────────────────┘
 ```
 
+```
+┌─────────────────────────┐       ┌─────────────────────────────┐
+│   security_groups       │       │ security_group_members      │
+│─────────────────────────│       │─────────────────────────────│
+│ id            PK        │◄──────│ group_id      FK (CASCADE)  │
+│ name          UQ        │       │ user_id       FK (CASCADE)  │
+│ description             │       │ added_at                    │
+│ is_system               │       │ PK(group_id, user_id)       │
+│ created_at              │       └─────────────────────────────┘
+│ updated_at              │
+└─────────────────────────┘
+```
+
 The `devices.group_id` foreign key uses `ON DELETE CASCADE` — deleting a group removes all its devices. The `agent_sessions.device_id` foreign key also cascades on delete.
+
+### Security Groups
+
+The `security_groups` and `security_group_members` tables implement role-based access control. A well-known "Administrators" group (UUID `00000000-0000-0000-0000-000000000001`) is seeded on migration and cannot be deleted (`is_system = 1`). Group membership is a many-to-many join via `security_group_members`.
+
+Key behaviors:
+- Adding/removing a member of the Administrators group automatically syncs the `users.is_admin` boolean via `syncIsAdmin()` for backward compatibility
+- The last member of the Administrators group cannot be removed (server returns 409 Conflict)
+- The first registered user is auto-added to the Administrators group (bootstrap mechanism)
+- JWT `admin` claims are derived from Administrators group membership at login/register time
 
 ### AMT Devices Table
 
@@ -78,7 +101,9 @@ server/internal/db/migrations/
 ├── 001_initial.down.sql
 ├── 002_amt_devices.up.sql   # Intel AMT device tracking
 ├── 002_amt_devices.down.sql
-└── ...
+├── ...
+├── 005_security_groups.up.sql   # Security groups + membership (RBAC)
+└── 005_security_groups.down.sql
 ```
 
 On first startup, the server creates the SQLite database under the configured `data-dir` and runs all pending migrations.

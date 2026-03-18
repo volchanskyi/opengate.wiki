@@ -46,7 +46,17 @@ Agent                                    Server
   │                                        │
 ```
 
-On first connection, the server signs an ECDSA P-256 client certificate for the agent from its self-signed CA. All subsequent connections use mutual TLS — the server verifies the agent's certificate on every handshake.
+#### CSR-Based Enrollment (First Boot)
+
+On first boot (no identity files on disk), the agent performs CSR-based enrollment:
+
+1. Agent generates an ECDSA P-256 key pair and PKCS#10 CSR with device UUID as CN
+2. Agent POSTs the CSR to `POST /api/v1/enroll/{token}` with `{"csr_pem": "..."}`
+3. Server validates the enrollment token, signs the CSR with its CA, returns the signed cert PEM + CA PEM
+4. Agent saves the CA-signed cert, CA PEM, device ID, and private key to disk
+5. Agent proceeds to QUIC mTLS connection using the CA-signed cert
+
+The `--enroll-url` and `--enroll-token` CLI flags (or `OPENGATE_ENROLL_URL`/`OPENGATE_ENROLL_TOKEN` env vars) provide the enrollment parameters. On subsequent restarts, the agent loads its saved identity and skips enrollment.
 
 The control stream carries a binary handshake (`ServerHello`/`AgentHello`) followed by MessagePack-encoded control messages for registration, heartbeats, and session negotiation.
 
@@ -54,6 +64,7 @@ The control stream carries a binary handshake (`ServerHello`/`AgentHello`) follo
 
 The `mesh-agent` binary (`agent/crates/mesh-agent/src/main.rs`) is the entry point for the Rust agent. It handles:
 
+- **CSR enrollment**: On first boot, generates CSR and enrolls via HTTP to obtain a CA-signed certificate
 - **QUIC mTLS connection**: Connects to the server using `quinn` with ALPN protocol `"opengate"`, client cert from the agent's identity, and the server CA for root verification
 - **Binary handshake**: Reads `ServerHello`, sends `AgentHello` with SHA-384 cert hash and random nonce
 - **Registration**: Sends `AgentRegister` with hostname, OS, architecture, version, and capabilities (RemoteDesktop, Terminal, FileManager)

@@ -61,9 +61,22 @@ Deploy scripts use `set_env_var()` with atomic grep+mv (not sed) to avoid regex 
 ```
 OpenGate CA (ECDSA P-256, self-signed, 10yr)
 ├── Server cert (ECDSA P-256, 1yr) — QUIC mTLS for agent connections
-├── Agent certs (ECDSA P-256, 1yr) — mTLS client certificates
+├── Agent certs (ECDSA P-256, 1yr) — mTLS client certificates (CSR-signed by CA)
 └── MPS cert (RSA 2048, 1yr) — Intel AMT CIRA connections (TLS 1.2+)
 ```
+
+### Agent Certificate Lifecycle (CSR-Based Enrollment)
+
+On first boot, the agent obtains a CA-signed certificate via CSR-based enrollment:
+
+1. **Key generation** — Agent generates an ECDSA P-256 key pair and saves `device_id.txt` + `agent.key` to its data directory
+2. **CSR creation** — Agent creates a PKCS#10 CSR with the device UUID as Common Name (CN)
+3. **Enrollment POST** — Agent sends the PEM-encoded CSR to `POST /api/v1/enroll/{token}` with `{"csr_pem": "..."}`
+4. **Server signing** — Server validates the enrollment token (expiry, usage limits), parses the CSR, verifies its signature, and signs it with the CA key (`cert.Manager.SignAgentCSR()`)
+5. **Certificate storage** — Agent receives the signed cert PEM + CA PEM in the response, saves the CA cert and the DER-decoded agent cert to disk
+6. **mTLS connection** — Agent uses the CA-signed cert for QUIC mTLS; server verifies it against its CA trust pool
+
+On subsequent restarts, the agent loads its saved identity (`device_id.txt`, `agent.crt`, `agent.key`) and skips enrollment. The `--enroll-url` and `--enroll-token` CLI flags (or `OPENGATE_ENROLL_URL`/`OPENGATE_ENROLL_TOKEN` env vars) provide enrollment parameters.
 
 The MPS certificate uses RSA 2048 because Intel AMT firmware does not support ECDSA. Despite using a different key algorithm, it is signed by the same ECDSA CA. The MPS TLS listener allows TLS 1.2+ (vs TLS 1.3 for QUIC) to support AMT 11.0+ firmware (2015+).
 
@@ -86,7 +99,9 @@ The MPS certificate uses RSA 2048 because Intel AMT firmware does not support EC
 |-----------|---------|
 | `quinn` 0.11 | QUIC transport |
 | `rustls` 0.23 | TLS implementation |
-| `rcgen` 0.14 | Certificate generation |
+| `rcgen` 0.14 | Certificate and CSR generation |
+| `reqwest` 0.12 | HTTP client for CSR enrollment |
+| `pem` 3 | PEM parsing for enrollment response |
 | `rmp-serde` 1 | MessagePack codec |
 | `tokio` 1 | Async runtime |
 | `async-trait` 0.1 | Object-safe async traits (`ScreenCapture`) |

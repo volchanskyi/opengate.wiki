@@ -60,6 +60,12 @@ const { data, error } = await api.GET('/api/v1/groups');
 | `/api/v1/users/{id}` | DELETE | JWT (admin) | Delete a user |
 | `/api/v1/users/{id}` | PATCH | JWT (admin) | Update user (is_admin, display_name) |
 | `/api/v1/audit` | GET | JWT (admin) | List audit events (filterable) |
+| `/api/v1/security-groups` | GET | JWT (admin) | List all security groups |
+| `/api/v1/security-groups` | POST | JWT (admin) | Create a security group |
+| `/api/v1/security-groups/{id}` | GET | JWT (admin) | Get group with members |
+| `/api/v1/security-groups/{id}` | DELETE | JWT (admin) | Delete group (403 for system groups) |
+| `/api/v1/security-groups/{id}/members` | POST | JWT (admin) | Add user to group |
+| `/api/v1/security-groups/{id}/members/{userId}` | DELETE | JWT (admin) | Remove user from group |
 | `/api/v1/push/subscribe` | POST | JWT | Subscribe to Web Push notifications |
 | `/api/v1/push/subscribe` | DELETE | JWT | Unsubscribe from Web Push |
 | `/api/v1/push/vapid-key` | GET | JWT | Get VAPID public key |
