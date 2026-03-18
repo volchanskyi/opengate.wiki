@@ -17,7 +17,7 @@ The API is defined in `api/openapi.yaml` (OpenAPI 3.0.3). This file is the **sin
 | Target | Tool | Output |
 |--------|------|--------|
 | Go server | `oapi-codegen` (strict server + chi) | `server/internal/api/openapi_gen.go` |
-| TypeScript client | `openapi-typescript` | `web/src/types/api.d.ts` |
+| TypeScript client | `openapi-typescript` | `web/src/types/api.ts` |
 
 ```bash
 # Regenerate Go server code
@@ -73,7 +73,7 @@ const { data, error } = await api.GET('/api/v1/groups');
 | `/api/v1/groups` | GET | JWT | List groups |
 | `/api/v1/groups/{id}` | GET | JWT | Get a group |
 | `/api/v1/groups/{id}` | DELETE | JWT | Delete a group |
-| `/api/v1/devices` | GET | JWT | List devices (requires `group_id` query param) |
+| `/api/v1/devices` | GET | JWT | List devices (optional `group_id` filter) |
 | `/api/v1/devices/{id}` | GET | JWT | Get a device |
 | `/api/v1/devices/{id}` | DELETE | JWT | Delete a device |
 | `/api/v1/sessions` | POST | JWT | Create a remote session |
@@ -82,6 +82,12 @@ const { data, error } = await api.GET('/api/v1/groups');
 | `/api/v1/amt/devices` | GET | JWT | List Intel AMT devices |
 | `/api/v1/amt/devices/{uuid}` | GET | JWT | Get AMT device details |
 | `/api/v1/amt/devices/{uuid}/power` | POST | JWT | Send AMT power command (on/cycle/soft-off/hard-reset) |
+| `/api/v1/enroll/{token}` | POST | No | Enroll agent (CSR signing, returns CA + cert) |
+| `/api/v1/server-ca` | GET | No | Get server CA certificate PEM |
+| `/api/v1/enrollment-tokens` | POST | JWT (admin) | Create enrollment token |
+| `/api/v1/enrollment-tokens` | GET | JWT (admin) | List enrollment tokens |
+| `/api/v1/enrollment-tokens/{id}` | DELETE | JWT (admin) | Delete enrollment token |
+| `/api/v1/updates/manifests` | GET | No | List agent update manifests |
 | `/ws/relay/{token}` | GET | Token | WebSocket relay (bidirectional agent↔browser pipe) |
 
 ## Authentication

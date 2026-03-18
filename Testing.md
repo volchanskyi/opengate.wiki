@@ -104,8 +104,9 @@ E2E tests run Playwright against a real server instance via `deploy/docker-compo
 |-------|-------|-------------|
 | `auth.spec.ts` | 5 | Register, login (valid/invalid), logout, expired token |
 | `device-list.spec.ts` | 3 | Empty state, group creation, device listing |
-| `admin.spec.ts` | 3 | Non-admin blocked, user list, audit log |
+| `admin.spec.ts` | 4 | Non-admin blocked, user list, audit log |
 | `navigation.spec.ts` | 4 | Unauthenticated redirects, SPA routing |
+| `security-permissions.spec.ts` | 6 | Security groups, permissions, access control |
 
 ### Fixtures
 

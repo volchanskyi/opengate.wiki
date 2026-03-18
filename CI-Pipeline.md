@@ -60,7 +60,7 @@ dev (features) ───────────────────┘    �
 
                └─────────────── any job fails (non-PR) ─────────────────┐
                                                                         ▼
-                                                    Notify failure (needs all 18 jobs)
+                                                    Notify failure (needs all 20 jobs)
                                                     └─ Creates/updates GitHub Issue per failed job
 
            Go Benchmarks Workflow      Rust Benchmarks Workflow
@@ -83,7 +83,7 @@ dev (features) ───────────────────┘    �
 
 ## Jobs
 
-The CI workflow contains **22 jobs** grouped by concern:
+The CI workflow contains **21 jobs** grouped by concern:
 
 | Group | Jobs | Purpose |
 |-------|------|---------|
@@ -194,8 +194,8 @@ Branch protection uses **repository rulesets** (not legacy branch protection rul
 
 | Branch | Mechanism | Rules |
 |--------|-----------|-------|
-| `main` | Legacy branch protection | No force pushes, no deletion. All 15 gate jobs required as status checks — pushes are blocked until every check passes. `merge-to-main` CI job is the only authorized writer. |
-| `dev`, `dependabot-dev` | Ruleset: **CI Gate** | All 15 gate jobs as required status checks; no deletion; no force pushes. Repository admins bypass all rules (enables direct pushes for development and CI sync pushes). |
+| `main` | Legacy branch protection | No force pushes, no deletion. All 16 gate jobs required as status checks — pushes are blocked until every check passes. `merge-to-main` CI job is the only authorized writer. |
+| `dev`, `dependabot-dev` | Ruleset: **CI Gate** | All 16 gate jobs as required status checks; no deletion; no force pushes. Repository admins bypass all rules (enables direct pushes for development and CI sync pushes). |
 
 The **CI Gate** ruleset replaces legacy branch protection on `dev` and `dependabot-dev`. Key differences from the legacy approach:
 - **Bypass actors:** Repository admins can push directly without passing status checks (legacy protection had `enforce_admins: false` which achieved the same effect, but rulesets make the bypass explicit).
@@ -218,7 +218,7 @@ Dependabot PRs target `dependabot-dev` (not `dev` directly) to prevent broken de
 1. Dependabot opens a grouped PR against `dependabot-dev` (one PR per ecosystem)
 2. `dependabot-auto-merge.yml` approves and enables GitHub auto-merge (squash)
 3. CI runs on the PR — if all checks pass, GitHub merges into `dependabot-dev`
-4. CI runs on the `dependabot-dev` push — if all 15 jobs pass, `merge-to-main` merges directly into `main`
+4. CI runs on the `dependabot-dev` push — if all 16 jobs pass, `merge-to-main` merges directly into `main`
 5. `sync-branches` job syncs `main` back into `dev` (loop-safe: `GITHUB_TOKEN` pushes do not re-trigger workflows)
 6. A nightly sync workflow (`sync-from-main.yml`, 04:00 UTC) syncs `main` → both `dev` and `dependabot-dev` as a safety net
 

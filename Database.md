@@ -25,17 +25,18 @@ Nine tables managed by `golang-migrate`:
 │ display_name        │   │   │ created_at          │
 │ is_admin            │   │   │ updated_at          │
 │ created_at          │   │   └──────────┬──────────┘
-│ updated_at          │   │              │ 1:N (CASCADE)
+│ updated_at          │   │              │ 1:N (SET NULL)
 └─────────────────────┘   │   ┌──────────▼──────────┐
                           │   │      devices         │
 ┌─────────────────────┐   │   │─────────────────────│
 │  agent_sessions     │   │   │ id            PK    │
-│─────────────────────│   │   │ group_id      FK    │
+│─────────────────────│   │   │ group_id FK (nullable)│
 │ token         PK    │   │   │ hostname            │
 │ device_id     FK    │───┤   │ os                  │
 │ user_id       FK    │───┤   │ status              │
 │ created_at          │   │   │ last_seen           │
 └─────────────────────┘   │   │ created_at          │
+                          │   │ agent_version       │
                           │   │ updated_at          │
 ┌─────────────────────┐   │   └─────────────────────┘
 │ web_push_subscriptions│  │
@@ -64,7 +65,7 @@ Nine tables managed by `golang-migrate`:
 └─────────────────────────┘
 ```
 
-The `devices.group_id` foreign key uses `ON DELETE CASCADE` — deleting a group removes all its devices. The `agent_sessions.device_id` foreign key also cascades on delete.
+The `devices.group_id` foreign key is nullable with `ON DELETE SET NULL` — deleting a group ungroups its devices (sets `group_id` to NULL). Newly enrolled devices start with `group_id = NULL` until assigned to a group. The `agent_sessions.device_id` foreign key cascades on delete.
 
 ### Security Groups
 
@@ -103,7 +104,9 @@ server/internal/db/migrations/
 ├── 002_amt_devices.down.sql
 ├── ...
 ├── 005_security_groups.up.sql   # Security groups + membership (RBAC)
-└── 005_security_groups.down.sql
+├── 005_security_groups.down.sql
+├── 006_nullable_device_group.up.sql   # Nullable device group_id (SET NULL on group delete)
+└── 006_nullable_device_group.down.sql
 ```
 
 On first startup, the server creates the SQLite database under the configured `data-dir` and runs all pending migrations.
