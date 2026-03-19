@@ -111,17 +111,27 @@ Browser (WebSocket)  ──►  Relay  ◄──  Agent (WebSocket)
 
 ## Web Client Features
 
-The React web client (`web/`) provides interactive session features:
+The React web client (`web/`) provides management and session features:
 
 | Feature | Path | Description |
 |---------|------|-------------|
+| **Dashboard** | `/` | Landing page — overview of devices and groups |
+| **Device List** | `/devices` | Device listing with search/filter, group sidebar |
+| **Device Detail** | `/devices/:id` | Device info, AMT power actions, group reassignment |
 | **Session View** | `/sessions/:token` | Tab container with toolbar and connection status |
 | **Remote Desktop** | Desktop tab | Canvas-based screen viewer with mouse/keyboard input forwarding |
 | **Terminal** | Terminal tab | xterm.js terminal connected to relay |
 | **File Manager** | Files tab | Directory browsing, file download/upload with progress |
 | **Messenger** | Chat tab | Real-time chat over relay control messages |
+| **Profile** | `/profile` | Self-service display name editing |
 
 All features use the binary frame protocol (`web/src/lib/protocol/`) and share a single WebSocket connection managed by a Zustand store (`web/src/state/connection-store.ts`).
+
+### UI Infrastructure
+
+- **Breadcrumbs**: Context-aware breadcrumb navigation rendered on every page via `<Breadcrumbs />`
+- **Toast notifications**: Global toast system (`useToast` hook + `<ToastContainer />`) for success/error feedback
+- **Device search/filter**: Inline search on the device list page to filter devices by hostname
 
 ## Agent Session Handler
 
@@ -246,13 +256,15 @@ Intel AMT Device              MPS Server
 |------|---------|-------------|
 | `-mps-listen` | `:4433` | MPS TLS address for Intel AMT CIRA connections |
 
-## Admin Dashboard
+## Settings (Admin)
 
-The web client includes an admin section (`/admin`) protected by `AdminGuard`:
+The web client includes a settings section (`/settings`) protected by `AdminGuard`. Old `/admin/*` routes redirect to `/settings`.
 
 | Route | Component | Description |
 |-------|-----------|-------------|
-| `/admin/users` | `UserManagement` | List, toggle admin, delete users |
-| `/admin/audit` | `AuditLog` | Searchable, paginated audit event viewer |
+| `/settings/users` | `UserManagement` | List, toggle admin, delete users |
+| `/settings/audit` | `AuditLog` | Searchable, paginated audit event viewer |
+| `/settings/updates` | `AgentUpdates` | Agent update manifests, push updates, signing key display |
+| `/settings/security/permissions` | `Permissions` | Security groups and membership (RBAC) |
 
-The admin link appears in the navbar only for users with `is_admin=true`. State is managed by `admin-store.ts` and `push-store.ts` (Zustand).
+The "Settings" link appears in the navbar only for users with `is_admin=true`. State is managed by `admin-store.ts` and `push-store.ts` (Zustand).

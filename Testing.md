@@ -10,7 +10,7 @@ The project follows a strict test-first approach. All logic is covered before sh
 │  k6 HTTP/WS scenarios + Go QUIC harness (staging, on-demand)        │
 ├─────────────────────────────────────────────────────────────────────┤
 │                         E2E (Playwright)                            │
-│  Auth flows, device list, admin panel, navigation — via docker      │
+│  Auth flows, device list, settings panel, navigation — via docker      │
 ├─────────────────────────────────────────────────────────────────────┤
 │                        Golden (cross-language)                      │
 │  Rust generates binary fixtures  →  Go verifies bit-identical       │
@@ -104,7 +104,7 @@ E2E tests run Playwright against a real server instance via `deploy/docker-compo
 |-------|-------|-------------|
 | `auth.spec.ts` | 5 | Register, login (valid/invalid), logout, expired token |
 | `device-list.spec.ts` | 3 | Empty state, group creation, device listing |
-| `admin.spec.ts` | 4 | Non-admin blocked, user list, audit log |
+| `admin.spec.ts` | 4 | Non-admin blocked from /settings, user list, audit log, sidebar sections |
 | `navigation.spec.ts` | 4 | Unauthenticated redirects, SPA routing |
 | `security-permissions.spec.ts` | 6 | Security groups, permissions, access control |
 

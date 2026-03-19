@@ -67,6 +67,12 @@ Nine tables managed by `golang-migrate`:
 
 The `devices.group_id` foreign key is nullable with `ON DELETE SET NULL` — deleting a group ungroups its devices (sets `group_id` to NULL). Newly enrolled devices start with `group_id = NULL` until assigned to a group. The `agent_sessions.device_id` foreign key cascades on delete.
 
+### Store Methods (Device)
+
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `UpdateDeviceGroup` | `(ctx, DeviceID, GroupID) error` | Moves a device to a different group. Pass `uuid.Nil` as `GroupID` to ungroup the device (sets `group_id` to NULL). Updates `updated_at` timestamp. |
+
 ### Security Groups
 
 The `security_groups` and `security_group_members` tables implement role-based access control. A well-known "Administrators" group (UUID `00000000-0000-0000-0000-000000000001`) is seeded on migration and cannot be deleted (`is_system = 1`). Group membership is a many-to-many join via `security_group_members`.

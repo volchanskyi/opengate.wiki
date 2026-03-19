@@ -64,7 +64,8 @@ The `type` field is a string that identifies the variant, enabling cross-languag
 | `SessionAccept` | Agent → Server | `token`, `relay_url` |
 | `SessionReject` | Agent → Server | `token`, `reason` |
 | `SessionRequest` | Server → Agent | `token`, `relay_url`, `permissions` |
-| `AgentUpdate` | Server → Agent | `version`, `url`, `signature` |
+| `AgentUpdate` | Server → Agent | `version`, `url`, `sha256`, `signature` |
+| `AgentUpdateAck` | Agent → Server | `version`, `success`, `error` |
 | `RelayReady` | Bidirectional | _(none)_ |
 | `SwitchToWebRTC` | Bidirectional | `sdp_offer` |
 | `SwitchAck` | Bidirectional | _(none)_ |
