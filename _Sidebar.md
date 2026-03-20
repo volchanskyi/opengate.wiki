@@ -11,4 +11,5 @@
 - [[Continuous Deployment]]
 - [[Container Images]]
 - [[Infrastructure]]
+- [[Agent Updates]]
 - [[Security and Dependencies]]

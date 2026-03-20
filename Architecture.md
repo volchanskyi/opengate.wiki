@@ -58,6 +58,8 @@ On first boot (no identity files on disk), the agent performs CSR-based enrollme
 
 The `--enroll-url` and `--enroll-token` CLI flags (or `OPENGATE_ENROLL_URL`/`OPENGATE_ENROLL_TOKEN` env vars) provide the enrollment parameters. On subsequent restarts, the agent loads its saved identity and skips enrollment.
 
+The enrollment response also includes the server's Ed25519 update signing key (if configured), which the agent saves to disk for verifying future OTA updates without requiring the `--update-public-key` CLI flag.
+
 The control stream carries a binary handshake (`ServerHello`/`AgentHello`) followed by MessagePack-encoded control messages for registration, heartbeats, and session negotiation.
 
 ### Agent Binary (`mesh-agent`)
@@ -68,7 +70,8 @@ The `mesh-agent` binary (`agent/crates/mesh-agent/src/main.rs`) is the entry poi
 - **QUIC mTLS connection**: Connects to the server using `quinn` with ALPN protocol `"opengate"`, client cert from the agent's identity, and the server CA for root verification
 - **Binary handshake**: Reads `ServerHello`, sends `AgentHello` with SHA-384 cert hash and random nonce
 - **Registration**: Sends `AgentRegister` with hostname, OS, architecture, version, and capabilities (RemoteDesktop, Terminal, FileManager)
-- **Control loop**: Dispatches `SessionRequest` (spawns session handler), `AgentUpdate` (applies binary update, exits with code 42 for systemd restart), and handles pings
+- **Control loop**: Dispatches `SessionRequest` (spawns session handler), `AgentUpdate` (semver check, apply, ack, exit code 42 for systemd restart), and handles pings
+- **Auto-update**: Downloads binary, verifies SHA-256 + Ed25519 signature, atomic replace with `.prev` backup, rollback watchdog on restart. See [[Agent Updates]]
 - **Deregistration**: On receiving `AgentDeregistered`, removes local identity files (certs, keys, device ID) and exits cleanly. The server maintains an in-memory tombstone set to reject reconnection attempts from deleted devices
 - **Reconnection**: Exponential backoff (1s→30s cap, 10 max attempts) via `reconnect_with_backoff`
 - **Graceful shutdown**: `tokio::select!` on SIGINT/SIGTERM with systemd `sd_notify` lifecycle notifications

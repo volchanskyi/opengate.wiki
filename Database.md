@@ -13,7 +13,7 @@ SQLite with the following configuration:
 
 ## Schema
 
-Nine tables managed by `golang-migrate`:
+Ten tables managed by `golang-migrate`:
 
 ```
 ┌─────────────────────┐       ┌─────────────────────┐
@@ -65,6 +65,22 @@ Nine tables managed by `golang-migrate`:
 └─────────────────────────┘
 ```
 
+### Device Updates Table
+
+The `device_updates` table tracks OTA update push/ack status per device:
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | INTEGER PK | Auto-increment |
+| `device_id` | TEXT FK | References `devices(id)`, CASCADE delete |
+| `version` | TEXT | Target version string |
+| `status` | TEXT | `pending`, `success`, or `failed` |
+| `error` | TEXT | Error message (empty on success) |
+| `pushed_at` | TEXT | ISO 8601 timestamp when update was pushed |
+| `acked_at` | TEXT | ISO 8601 timestamp when agent acknowledged (nullable) |
+
+Indexed on `device_id` and `version` for fast lookups.
+
 The `devices.group_id` foreign key is nullable with `ON DELETE SET NULL` — deleting a group ungroups its devices (sets `group_id` to NULL). Newly enrolled devices start with `group_id = NULL` until assigned to a group. The `agent_sessions.device_id` foreign key cascades on delete.
 
 ### Store Methods (Device)
@@ -112,7 +128,9 @@ server/internal/db/migrations/
 ├── 005_security_groups.up.sql   # Security groups + membership (RBAC)
 ├── 005_security_groups.down.sql
 ├── 006_nullable_device_group.up.sql   # Nullable device group_id (SET NULL on group delete)
-└── 006_nullable_device_group.down.sql
+├── 006_nullable_device_group.down.sql
+├── 007_device_updates.up.sql   # OTA update tracking (push/ack status per device)
+└── 007_device_updates.down.sql
 ```
 
 On first startup, the server creates the SQLite database under the configured `data-dir` and runs all pending migrations.
