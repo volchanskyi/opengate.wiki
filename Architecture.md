@@ -69,6 +69,7 @@ The `mesh-agent` binary (`agent/crates/mesh-agent/src/main.rs`) is the entry poi
 - **Binary handshake**: Reads `ServerHello`, sends `AgentHello` with SHA-384 cert hash and random nonce
 - **Registration**: Sends `AgentRegister` with hostname, OS, architecture, version, and capabilities (RemoteDesktop, Terminal, FileManager)
 - **Control loop**: Dispatches `SessionRequest` (spawns session handler), `AgentUpdate` (applies binary update, exits with code 42 for systemd restart), and handles pings
+- **Deregistration**: On receiving `AgentDeregistered`, removes local identity files (certs, keys, device ID) and exits cleanly. The server maintains an in-memory tombstone set to reject reconnection attempts from deleted devices
 - **Reconnection**: Exponential backoff (1s→30s cap, 10 max attempts) via `reconnect_with_backoff`
 - **Graceful shutdown**: `tokio::select!` on SIGINT/SIGTERM with systemd `sd_notify` lifecycle notifications
 
@@ -108,6 +109,7 @@ Browser (WebSocket)  ──►  Relay  ◄──  Agent (WebSocket)
 3. Both sides connect to the relay WebSocket at `/ws/relay/{token}` with their side parameter
 4. The relay pipes binary frames bidirectionally — desktop, terminal, file, and control frames all flow through the same connection
 5. Browser authenticates via `?auth=<jwt>` query parameter (browser WebSocket API cannot set custom headers)
+6. On disconnect, the relay's `OnSessionEnd` callback deletes the DB session record, keeping the session table consistent with active connections
 
 ## Web Client Features
 
@@ -213,6 +215,7 @@ Security-relevant actions are recorded to the `audit_events` table via fire-and-
 
 - `user.register`, `user.login`, `user.delete`, `user.update`
 - `session.create`, `session.delete`
+- `device.delete` (triggers agent deregistration)
 
 The audit log is queryable via `GET /api/v1/audit` (admin-only) with optional `user_id`, `action`, `limit`, and `offset` parameters.
 
@@ -264,7 +267,7 @@ The web client includes a settings section (`/settings`) protected by `AdminGuar
 |-------|-----------|-------------|
 | `/settings/users` | `UserManagement` | List, toggle admin, delete users |
 | `/settings/audit` | `AuditLog` | Searchable, paginated audit event viewer |
-| `/settings/updates` | `AgentUpdates` | Agent update manifests, push updates, signing key display |
+| `/settings/updates` | `AgentUpdates` | Agent update manifests, push updates, enrollment tokens, signing key display |
 | `/settings/security/permissions` | `Permissions` | Security groups and membership (RBAC) |
 
 The "Settings" link appears in the navbar only for users with `is_admin=true`. State is managed by `admin-store.ts` and `push-store.ts` (Zustand).
