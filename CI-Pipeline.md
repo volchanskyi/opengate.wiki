@@ -29,10 +29,10 @@ dev (features) ───────────────────┘    �
         ▼          ▼            ▼            ▼             ▼
       Rust         Go          Web            Security       CodeQL           parallel
       ├─ lint      ├─ lint     ├─ unit+build  ├─ govulncheck ├─ Go        YAML
-      ├─ test      ├─ unit     └─ integration ├─ cargo audit ├─ TypeScript ├─ actionlint
+      ├─ test      ├─ unit     ├─ integration ├─ cargo audit ├─ TypeScript ├─ actionlint
       │            └─ integration             └─ npm audit   └─ Rust
       └─ generate golden files
-               │
+               │                ├─ bundle-size (size-limit, gated)
                ▼
         Golden verification     (needs Rust — consumes artifact)
                │
@@ -40,8 +40,8 @@ dev (features) ───────────────────┘    �
         SonarCloud Analysis     (needs Go unit + Rust test + Web unit)
         └─ downloads coverage artifacts from all 3 test jobs
                │
-        E2E (Playwright)       (needs all prior checks)
-        └─ docker-compose.test.yml → Playwright → tear down
+        E2E (Playwright)       (needs all prior checks + bundle-size)
+        └─ docker-compose.test.yml → Playwright → Lighthouse CI → tear down
                │
         Load Test (k6)         (dispatch/schedule only — not gated)
                │
@@ -71,34 +71,39 @@ dev (features) ───────────────────┘    �
                     │                           │
                     └────── stored in gh-pages ──┘
 
+        Perf Publish (needs e2e + bundle-size, dev push only → gh-pages)
+        └─ Lighthouse history + bundle size trending
+
         Build & Push Container Image Workflow
         (main push / CI success on dev)
                     │
                     ▼
               CD Workflow (cd.yml)
               ├─ resolve-tag
-              ├─ deploy-staging (manual approval) → smoke-test → [rollback]
+              ├─ deploy-staging (manual approval) → smoke-test → PSI → [rollback]
               └─ deploy-production (manual approval) → health-check → [rollback]
 ```
 
 ## Jobs
 
-The CI workflow contains **21 jobs** grouped by concern:
+The CI workflow contains **23 jobs** grouped by concern:
 
 | Group | Jobs | Purpose |
 |-------|------|---------|
 | **Rust** | `rust-lint`, `rust-test` | `cargo fmt` + clippy, nextest + golden file generation + llvm-cov coverage |
 | **Go** | `go-lint`, `go-unit`, `go-integration` | `go vet`, unit tests with coverage, QUIC integration tests |
 | **Web** | `web-lint`, `web-unit`, `web-integration` | ESLint; unit/component tests (with v8 coverage) + Vite build; integration tests |
+| **Bundle Size** | `web-bundle-size` | `size-limit` gzip size check (JS ≤250KB, CSS ≤10KB, Total ≤260KB). Runs in parallel with other web jobs. |
 | **API Docs** | `deploy-api-docs` | Deploys OpenAPI spec + Scalar viewer to gh-pages (dev push only) |
 | **Config** | `config-lint` | actionlint, yamllint, `terraform fmt/validate`, tflint, `docker compose config`, `caddy fmt/validate`, Trivy IaC scan, cross-config integration tests |
 | **Golden** | `golden` | Cross-language wire format verification (needs `rust-test` artifact) |
 | **Security** | `security-audit` | govulncheck, cargo audit, npm audit |
 | **CodeQL** | `codeql-go`, `codeql-js`, `codeql-rust` | GitHub Code Scanning with `security-and-quality` queries |
 | **SonarCloud** | `sonarcloud` | Static analysis + coverage aggregation via SonarSource scan action |
-| **E2E** | `e2e` | Playwright end-to-end tests via `docker-compose.test.yml` (needs all prior checks) |
+| **E2E** | `e2e` | Playwright end-to-end + Lighthouse CI audits via `docker-compose.test.yml` (needs all prior checks + bundle-size) |
+| **Perf Publish** | `perf-publish` | Publishes Lighthouse scores and bundle size history to gh-pages for trending (dev push only, not gated) |
 | **Load** | `load-test` | k6 HTTP/WS load test scenarios (on-demand/scheduled only) |
-| **Merge** | `merge-to-main` | Auto-merge `dev` or `dependabot-dev` → `main` after all gate jobs pass (including E2E); updates coverage badge on `dev` pushes |
+| **Merge** | `merge-to-main` | Auto-merge `dev` or `dependabot-dev` → `main` after all gate jobs pass (including E2E + bundle-size); updates coverage badge on `dev` pushes |
 | **Auto-tag** | `auto-tag` | Determines semver bump from conventional commits, generates Keep a Changelog entry, commits CHANGELOG.md, and pushes a git tag (triggers `release-agent.yml`) |
 | **Sync** | `sync-branches` | Sync `main` back to the other branch after a successful merge (runs as a separate job so sync failures don't block the merge or badge update) |
 | **Notify** | `notify-failure` | Auto-creates GitHub Issues when any job fails (push/schedule/dispatch only — not PRs). One issue per failed job per branch, with error log excerpts. |
@@ -194,8 +199,8 @@ Branch protection uses **repository rulesets** (not legacy branch protection rul
 
 | Branch | Mechanism | Rules |
 |--------|-----------|-------|
-| `main` | Legacy branch protection | No force pushes, no deletion. All 16 gate jobs required as status checks — pushes are blocked until every check passes. `merge-to-main` CI job is the only authorized writer. |
-| `dev`, `dependabot-dev` | Ruleset: **CI Gate** | All 16 gate jobs as required status checks; no deletion; no force pushes. Repository admins bypass all rules (enables direct pushes for development and CI sync pushes). |
+| `main` | Legacy branch protection | No force pushes, no deletion. All 17 gate jobs required as status checks — pushes are blocked until every check passes. `merge-to-main` CI job is the only authorized writer. |
+| `dev`, `dependabot-dev` | Ruleset: **CI Gate** | All 17 gate jobs as required status checks; no deletion; no force pushes. Repository admins bypass all rules (enables direct pushes for development and CI sync pushes). |
 
 The **CI Gate** ruleset replaces legacy branch protection on `dev` and `dependabot-dev`. Key differences from the legacy approach:
 - **Bypass actors:** Repository admins can push directly without passing status checks (legacy protection had `enforce_admins: false` which achieved the same effect, but rulesets make the bypass explicit).
@@ -211,6 +216,46 @@ Two independent workflows, each triggered by `workflow_run` when CI completes su
 
 Results are committed to `gh-pages` for historical tracking.
 
+## Frontend Performance Monitoring
+
+Four tools monitor frontend performance at different layers:
+
+### Bundle Size (CI Gate)
+
+The `web-bundle-size` job uses [size-limit](https://github.com/ai/size-limit) with the `@size-limit/file` plugin to enforce gzip size limits. Configuration: `web/.size-limit.json`.
+
+| Target | Limit | Typical |
+|--------|-------|---------|
+| JS bundle | 250 KB gzip | ~202 KB |
+| CSS bundle | 10 KB gzip | ~5 KB |
+| Total | 260 KB gzip | ~207 KB |
+
+This is a **gate job** — a size regression blocks merge-to-main. A size report table is written to the GitHub Actions step summary.
+
+### Lighthouse CI (E2E Job)
+
+After Playwright tests pass, [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) audits `http://localhost:8080/login` (3 runs, desktop preset, no throttling). Configuration: `web/.lighthouserc.json`.
+
+| Category | Threshold | Action |
+|----------|-----------|--------|
+| Performance | ≥ 70 | **warn** (CI runner variance) |
+| Accessibility | ≥ 90 | **error** (hard fail) |
+| Best Practices | ≥ 90 | **error** (hard fail) |
+| CLS | ≤ 0.1 | **error** |
+| FCP | ≤ 3000ms | **warn** |
+| LCP | ≤ 4000ms | **warn** |
+| TBT | ≤ 500ms | **warn** |
+
+Results are uploaded as the `lighthouse-results` artifact and a score summary is added to the step summary.
+
+### Performance Trend Tracking (gh-pages)
+
+The `perf-publish` job (dev push only, non-blocking) pushes Lighthouse scores and bundle size data to `gh-pages/dev/perf/` for historical trending. Keeps the last 100 entries.
+
+### PageSpeed Insights (CD — Informational)
+
+During staging deployment in `cd.yml`, a PageSpeed Insights API call audits the production `/login` page. This provides real-world CrUX field data that Lighthouse CI cannot measure. Skips gracefully if `PSI_API_KEY` is not configured.
+
 ## Dependabot Isolation
 
 Dependabot PRs target `dependabot-dev` (not `dev` directly) to prevent broken dependency updates from interfering with feature development:
@@ -218,7 +263,7 @@ Dependabot PRs target `dependabot-dev` (not `dev` directly) to prevent broken de
 1. Dependabot opens a grouped PR against `dependabot-dev` (one PR per ecosystem)
 2. `dependabot-auto-merge.yml` approves and enables GitHub auto-merge (squash)
 3. CI runs on the PR — if all checks pass, GitHub merges into `dependabot-dev`
-4. CI runs on the `dependabot-dev` push — if all 16 jobs pass, `merge-to-main` merges directly into `main`
+4. CI runs on the `dependabot-dev` push — if all 17 jobs pass, `merge-to-main` merges directly into `main`
 5. `sync-branches` job syncs `main` back into `dev` (loop-safe: `GITHUB_TOKEN` pushes do not re-trigger workflows)
 6. A nightly sync workflow (`sync-from-main.yml`, 04:00 UTC) syncs `main` → both `dev` and `dependabot-dev` as a safety net
 

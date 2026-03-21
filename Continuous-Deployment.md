@@ -3,7 +3,7 @@
 ## Pipeline Architecture
 
 ```
-dev push → CI (15 gates) → merge-to-main → main push
+dev push → CI (17 gates) → merge-to-main → main push
   → build-image.yml (multi-arch image → GHCR)
     → cd.yml:
         resolve-tag → deploy-staging (manual approval) → smoke-test → [rollback on failure]
@@ -44,7 +44,7 @@ ssh -L 18080:127.0.0.1:18080 ubuntu@<VPS>
 | Job | Needs | Environment | Purpose |
 |-----|-------|-------------|---------|
 | `resolve-tag` | — | — | Determine image tag from workflow_run SHA or dispatch input; verify image exists in GHCR |
-| `deploy-staging` | resolve-tag | staging (manual approval) | scp scripts + configs to VPS, deploy staging, run full smoke tests, rollback on failure |
+| `deploy-staging` | resolve-tag | staging (manual approval) | scp scripts + configs to VPS, deploy staging, run full smoke tests, PageSpeed Insights audit (informational), rollback on failure |
 | `deploy-production` | resolve-tag, deploy-staging | production (manual approval) | scp scripts + configs to VPS, deploy production, health check, rollback on failure |
 | `notify-failure` | all | — | Create GitHub Issue with `cd-failure` label on any failure |
 
@@ -139,6 +139,7 @@ ssh ubuntu@<VPS> "bash /opt/opengate/scripts/rollback.sh --mode staging"
 | `DEPLOY_STAGING_AMT_PASS` | staging env | Intel AMT password (staging) |
 | `DEPLOY_STAGING_DOMAIN` | staging env | Staging domain (`localhost`) |
 | `DEPLOY_STAGING_VAPID_CONTACT` | staging env | Web Push contact (staging) |
+| `PSI_API_KEY` | repository | Google PageSpeed Insights API key (optional — PSI step skips if absent) |
 
 `OPENGATE_GITHUB_REPO` is derived from `${{ github.repository }}` automatically — no secret required. It enables the server to auto-sync agent manifests from GitHub Releases on startup.
 

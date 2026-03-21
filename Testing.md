@@ -71,6 +71,27 @@ cd agent && cargo test --workspace
 cd web && npx vitest run
 ```
 
+## Frontend Performance
+
+### Bundle Size Monitoring
+
+`size-limit` with `@size-limit/file` enforces gzip size budgets on the production build output. Configuration: `web/.size-limit.json`.
+
+```bash
+# Check bundle size locally
+cd web && npm run build && npm run size
+```
+
+### Lighthouse CI
+
+After E2E tests, Lighthouse CI audits `/login` with 3 runs (desktop, no throttling). Accessibility and best-practices failures are hard errors; performance is warn-only due to CI runner variance. Configuration: `web/.lighthouserc.json`.
+
+```bash
+# Run locally (requires server at localhost:8080)
+npm install -g @lhci/cli
+cd web && lhci autorun
+```
+
 ## Performance Benchmarks
 
 CI tracks performance of hot paths across commits to catch regressions. Results are stored in the `gh-pages` branch via [github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark).
@@ -159,5 +180,7 @@ cd server && go run ./tests/loadtest/ -agents=500 -addr=staging.example.com:9090
 
 ### CI integration
 
-- **E2E** runs on every push and gates `merge-to-main`
+- **E2E** runs on every push and gates `merge-to-main` (includes Lighthouse CI audits)
+- **Bundle size** runs on every push and gates `merge-to-main` (size-limit gzip check)
 - **Load tests** run on `workflow_dispatch` and weekly schedule only (not on every push)
+- **PageSpeed Insights** runs during staging CD deploy (requires `PSI_API_KEY`)
