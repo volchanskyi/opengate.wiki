@@ -81,6 +81,7 @@ Similarly, rollback tags are stored separately:
 | Endpoint | Staging | Production | Expected |
 |----------|---------|-----------|----------|
 | `GET /api/v1/health` | Yes | Yes | 200, `{"status":"ok"}` |
+| `GET /metrics` | Yes | No | 200, Prometheus text format (internal only, not via Caddy) |
 | `GET /` | Yes | Yes | 200, HTML with `<div id="root">` |
 | `GET /devices` | Yes | Yes | 200 (SPA fallback) |
 | `GET /vite.svg` | Yes | Yes | 200 (static file) |
@@ -160,4 +161,6 @@ CD failures create GitHub Issues labeled `cd-failure` using the same `notify_fai
 
 ## Config Sync
 
-Every deploy copies compose files and Caddy configs from the repo to the VPS via `scp`. This ensures the infrastructure configuration on the VPS always matches what's in version control — no configuration drift.
+Every deploy copies compose files, Caddy configs, and monitoring configs (VictoriaMetrics, Loki, Promtail, Grafana provisioning) from the repo to the VPS via `scp`. This ensures the infrastructure configuration on the VPS always matches what's in version control — no configuration drift.
+
+The monitoring stack (`docker-compose.monitoring.yml`) is deployed during production deploys only. See [[Monitoring]] for details.

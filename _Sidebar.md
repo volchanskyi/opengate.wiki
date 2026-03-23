@@ -9,6 +9,7 @@
 - [[Testing]]
 - [[CI Pipeline]]
 - [[Continuous Deployment]]
+- [[Monitoring]]
 - [[Container Images]]
 - [[Infrastructure]]
 - [[Agent Updates]]
