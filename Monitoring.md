@@ -7,30 +7,60 @@ OpenGate uses a fully self-hosted observability stack deployed alongside the app
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────┐
-│  VPS (ARM64, 12 GB RAM, 50 GB disk)                 │
-│                                                     │
-│  ┌─────────────┐      ┌──────────────────┐          │
-│  │ OpenGate    │──────│ VictoriaMetrics   │          │
-│  │ Server      │scrape│ (metrics TSDB)    │          │
-│  │ :8080       │      └────────┬─────────┘          │
-│  │ /metrics    │               │                    │
-│  └──────┬──────┘               │                    │
-│         │logs              ┌───▼───┐                │
-│    ┌────▼────┐             │Grafana│◄─SSH tunnel    │
-│    │Promtail │──push──►┌───┤ :3000 │                │
-│    └─────────┘         │   └───────┘                │
-│                   ┌────▼──┐                         │
-│  ┌────────────┐   │ Loki  │                         │
-│  │Node        │   │ (logs)│                         │
-│  │Exporter    │   └───────┘                         │
-│  │ :9100      │                                     │
-│  └────────────┘   ┌────────────┐                    │
-│                   │Uptime Kuma │◄─SSH tunnel (admin) │
-│                   │ :3001      │──►status.{domain}   │
-│                   └────────────┘   (public via Caddy)│
-└─────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│  VPS (ARM64, 12 GB RAM, 50 GB disk)                             │
+│                                                                 │
+│  ┌──────────────┐    scrape /metrics    ┌───────────────────┐   │
+│  │ OpenGate     │◄─────────────────────│ VictoriaMetrics   │   │
+│  │ Server :8080 │   every 15s           │ :8428             │   │
+│  └──────┬───────┘                       │ (metrics DB)      │   │
+│         │ stdout logs                   └────────┬──────────┘   │
+│         ▼                                        │              │
+│  ┌──────────────┐    push logs    ┌─────────┐    │ query        │
+│  │ Docker       │◄───────────────│Promtail │    │              │
+│  │ /var/lib/    │  (reads JSON   │(log      │    │              │
+│  │ docker/      │   container    │ shipper) │    │              │
+│  │ containers/  │   logs)        └────┬─────┘    │              │
+│  └──────────────┘                     │          │              │
+│                                       │ push     │              │
+│  ┌──────────────┐    scrape :9100     ▼          ▼              │
+│  │ Node         │◄──────────────┐ ┌─────────┐ ┌────────────┐   │
+│  │ Exporter     │  (VM scrapes) │ │  Loki   │ │  Grafana   │   │
+│  │ (host        │               │ │  :3100  │ │  :3000     │   │
+│  │  metrics)    │               │ │ (log DB)│ │ (dashboard │   │
+│  └──────────────┘               │ └────┬────┘ │  + alerts) │   │
+│                                 │      │      └─────┬──────┘   │
+│                                 │      │ query      │          │
+│                                 │      └────────────┘          │
+│                                 │               │              │
+│  ┌──────────────┐               │               │ alert        │
+│  │ Uptime Kuma  │               │               ▼              │
+│  │ :3001        │               │        ┌─────────────┐       │
+│  │ (status page)│               │        │ Telegram    │       │
+│  └──────────────┘               │        │ Bot API     │       │
+│                                 │        └─────────────┘       │
+└─────────────────────────────────────────────────────────────────┘
 ```
+
+### Data Flow
+
+| Flow | From | To | Protocol |
+|------|------|----|----------|
+| Metrics collection | VictoriaMetrics | OpenGate Server, Node Exporter | HTTP scrape (pull, every 15s) |
+| Log collection | Promtail | Loki | HTTP push |
+| Dashboard queries | Grafana | VictoriaMetrics | PromQL over HTTP |
+| Log queries | Grafana | Loki | LogQL over HTTP |
+| Alert notifications | Grafana | Telegram Bot API | HTTPS POST |
+| Status checks | Uptime Kuma | OpenGate Server (independently) | HTTP/TCP |
+
+### Docker Networks
+
+Two Docker networks isolate traffic:
+
+- **`monitoring`** (bridge) — all 6 monitoring containers communicate here
+- **`app`** (`opengate_default`, external) — only VictoriaMetrics and Uptime Kuma join this network so they can reach the OpenGate server container by name (`opengate-server:8080`)
+
+Grafana does not need the app network — it only talks to VictoriaMetrics and Loki, both on the monitoring network.
 
 ## Components
 
@@ -42,6 +72,22 @@ OpenGate uses a fully self-hosted observability stack deployed alongside the app
 | Promtail | `grafana/promtail:3.5.0` | ~40 MB | Docker log collection → Loki |
 | Node Exporter | `prom/node-exporter:v1.9.1` | ~15 MB | Host system metrics (CPU, RAM, disk, network) |
 | Uptime Kuma | `louislam/uptime-kuma:1` | ~60 MB | Uptime monitoring, public status page |
+
+### Component Details
+
+**VictoriaMetrics** (:8428) — Time-series metrics database. Pulls (scrapes) numeric metrics from two targets every 15s: OpenGate server at `:8080/metrics` (HTTP rates, latencies, connected agents, relay sessions, DB stats, Go runtime) and Node Exporter at `:9100` (host CPU, memory, disk, network). Also scrapes itself every 30s for self-monitoring. 30-day retention.
+
+**Grafana** (:3000) — Visualization and alerting engine. Queries VictoriaMetrics (PromQL) and Loki (LogQL) to render two provisioned dashboards (OpenGate Overview and DB Performance). Runs 6 alert rules evaluated every 1m against VictoriaMetrics data. Sends alert notifications to Telegram. Accessed via SSH tunnel only (localhost-bound, no Caddy proxy).
+
+**Loki** (:3100) — Log aggregation database. Receives log streams pushed by Promtail and stores them with 14-day retention. Grafana queries Loki to display and search container logs. Uses TSDB schema (v13) with filesystem storage.
+
+**Promtail** — Log shipper (no exposed port). Reads Docker container logs from `/var/lib/docker/containers/` via Docker socket service discovery. Filters to only `opengate-*` containers, parses JSON log fields (level, msg, component), and pushes structured log streams to Loki. Ingestion limit: 4 MB/s, burst 8 MB/s.
+
+**Node Exporter** (:9100) — Host metrics exporter. Reads from `/proc`, `/sys`, and `/` (mounted read-only) and exposes OS-level metrics at `:9100/metrics` for VictoriaMetrics to scrape. Provides data for the disk usage and memory usage alert rules.
+
+**Uptime Kuma** (:3001) — External status page. Fully independent from the rest of the monitoring stack — runs its own HTTP/TCP health checks against endpoints and provides a public status page at `status.{domain}` via Caddy reverse proxy. Does not feed into or consume data from any other monitoring component.
+
+**Telegram Bot** — Notification delivery channel. Grafana's unified alerting sends HTTPS POST requests to the Telegram Bot API when alert rules fire or resolve. Configured manually via Grafana UI (not file-provisioned due to [Grafana bug #69950](https://github.com/grafana/grafana/issues/69950) — numeric chat IDs are unmarshaled as JSON numbers instead of strings).
 
 ## Deployment
 
@@ -122,7 +168,9 @@ Grafana Unified Alerting routes alerts to Telegram:
 | Critical (P1) | Telegram | 1 min | 1 hour | Health check failing, disk >90% |
 | Warning (P2) | Telegram | 5 min | 4 hours | p99 latency >2s, error rate >5%, disk >75%, memory >80% |
 
-Alert rules are provisioned from `deploy/grafana/provisioning/alerting/`.
+Alert rules are provisioned from `deploy/grafana/provisioning/alerting/alert-rules.yml`.
+
+**Contact points and notification policies** are configured manually via the Grafana UI (Alerting → Contact points, Alerting → Notification policies). File-based provisioning of the Telegram contact point is blocked by [Grafana bug #69950](https://github.com/grafana/grafana/issues/69950): numeric Telegram chat IDs are unmarshaled as JSON numbers instead of strings, causing Grafana to crash on startup. The provisioning files (`contact-points.yml`, `notification-policies.yml`) are intentionally left empty with comments explaining this.
 
 ## Data Retention
 
