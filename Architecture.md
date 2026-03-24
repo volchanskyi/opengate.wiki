@@ -114,6 +114,25 @@ Browser (WebSocket)  ──►  Relay  ◄──  Agent (WebSocket)
 5. Browser authenticates via `?auth=<jwt>` query parameter (browser WebSocket API cannot set custom headers)
 6. On disconnect, the relay's `OnSessionEnd` callback deletes the DB session record, keeping the session table consistent with active connections
 
+### Relay Observability
+
+The relay uses structured logging via `*slog.Logger` (injected at construction):
+
+| Event | Level | Key Fields |
+|-------|-------|------------|
+| Session started | `Info` | `token_prefix` |
+| Session ended | `Info` | `token_prefix` |
+| Read/write error | `Error` | `direction`, `token_prefix`, `msgs_copied`, `error` |
+| Connection established | `Info` | `token_prefix`, `side` |
+| Connection disconnected | `Info` | `token_prefix`, `side` |
+| Upgrade/register failure | `Error` | `token_prefix`, `side`, `error` |
+
+Set `LOG_LEVEL=debug` for per-message tracing. All tokens are redacted to 8-char prefixes via `protocol.RedactToken`.
+
+### Middleware Compatibility
+
+The relay WebSocket route passes through global HTTP middleware (metrics, security headers, request logger). Any middleware that wraps `http.ResponseWriter` **must** implement `http.Hijacker` — WebSocket upgrades require connection hijacking. See `server/internal/metrics/middleware.go` for the reference implementation.
+
 ## Web Client Features
 
 The React web client (`web/`) provides management and session features:
