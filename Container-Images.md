@@ -82,7 +82,7 @@ curl http://localhost:8080/api/v1/health
 The `build-image.yml` GitHub Actions workflow triggers on pushes to `main`:
 
 ```
-dev push → CI (15 gates) → merge-to-main → pushes to main
+dev push → CI (17 gates) → merge-to-main → pushes to main
   → build-image.yml fires
     → multi-arch build (amd64 + arm64)
     → push to GHCR with sha + latest tags

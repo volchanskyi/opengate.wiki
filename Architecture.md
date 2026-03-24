@@ -99,7 +99,7 @@ Standard HTTP with JWT bearer-token authentication. Passwords are bcrypt-hashed 
 
 ## WebSocket Relay
 
-The server includes a byte-transparent WebSocket relay (`server/internal/relay/`) for browser↔agent sessions:
+The server includes a message-oriented WebSocket relay (`server/internal/relay/`) for browser↔agent sessions:
 
 ```
 Browser (WebSocket)  ──►  Relay  ◄──  Agent (WebSocket)
