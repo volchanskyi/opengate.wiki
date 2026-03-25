@@ -43,7 +43,7 @@ ssh -L 18080:127.0.0.1:18080 ubuntu@<VPS>
 
 | Job | Needs | Environment | Purpose |
 |-----|-------|-------------|---------|
-| `resolve-tag` | — | — | Determine image tag from workflow_run SHA or dispatch input; verify image exists in GHCR |
+| `resolve-tag` | — | — | Determine image tag from workflow_run SHA or dispatch input; verify image exists in GHCR; verify cosign signature |
 | `deploy-staging` | resolve-tag | staging (manual approval) | scp scripts + configs to VPS, deploy staging, run full smoke tests, PageSpeed Insights audit (informational), rollback on failure |
 | `deploy-production` | resolve-tag, deploy-staging | production (manual approval) | scp scripts + configs to VPS, deploy production, health check, rollback on failure |
 | `notify-failure` | all | — | Create GitHub Issue with `cd-failure` label on any failure |
@@ -61,8 +61,8 @@ All scripts live in `deploy/scripts/` and run on the VPS via SSH. Pure bash, no 
 
 | Script | Purpose |
 |--------|---------|
-| `common.sh` | Shared functions: `log()`, `fail()`, `wait_healthy()`, `compose_cmd()`, `env_file()`, `prev_tag_file()`, `set_env_var()`, `validate_mode()`, `redeploy()`, `container_name()` |
-| `deploy.sh` | Pull image, save previous tag, update compose, wait for health. Usage: `deploy.sh --mode <staging\|production> --tag <tag>` |
+| `common.sh` | Shared functions: `log()`, `fail()`, `wait_healthy()`, `compose_cmd()`, `env_file()`, `prev_tag_file()`, `set_env_var()`, `validate_mode()`, `verify_image()`, `redeploy()`, `container_name()` |
+| `deploy.sh` | Save previous tag, update compose, verify cosign signature, pull image, wait for health. Usage: `deploy.sh --mode <staging\|production> --tag <tag>` |
 | `smoke-test.sh` | Post-deploy validation. Usage: `smoke-test.sh --mode <mode> --domain <domain>` (production) or `smoke-test.sh --mode <mode> --host <host> --port <port>` (staging) |
 | `rollback.sh` | Revert to previous image tag. Usage: `rollback.sh --mode <staging\|production>` |
 
@@ -90,6 +90,19 @@ Similarly, rollback tags are stored separately:
 | `GET /ws/relay/test-token?side=browser` | Yes | No | non-404 (route exists) |
 
 Production uses health + web UI checks because the same image was already validated in staging, and running auth tests would create test users in the production database.
+
+## Image Signature Verification
+
+Image signatures are verified at two points in the deployment pipeline:
+
+1. **CD workflow (`resolve-tag` job)** — `cosign verify` runs in GitHub Actions after confirming the image exists in GHCR. This gates the entire deployment — if the signature is invalid or missing, staging and production deploys are skipped.
+2. **VPS (`redeploy()` in `common.sh`)** — `verify_image()` runs cosign verification on the VPS before `docker compose pull`. This ensures the image pulled onto the host matches what was signed in the build pipeline.
+
+Both checks use keyless verification against the Sigstore transparency log:
+- **Certificate identity**: `https://github.com/volchanskyi/.*`
+- **OIDC issuer**: `https://token.actions.githubusercontent.com`
+
+VPS verification requires `cosign` installed on the host. Set `COSIGN_VERIFY=false` in the environment to disable (not recommended for production).
 
 ## Rollback
 

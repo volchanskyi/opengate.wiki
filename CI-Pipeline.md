@@ -78,10 +78,13 @@ dev (features) ───────────────────┘    �
         (main push / CI success on dev)
                     │
                     ▼
+              Build multi-arch → Push GHCR → Cosign sign → SBOM attest → Trivy scan
+                    │
+                    ▼
               CD Workflow (cd.yml)
-              ├─ resolve-tag
-              ├─ deploy-staging (manual approval) → smoke-test → PSI → [rollback]
-              └─ deploy-production (manual approval) → health-check → [rollback]
+              ├─ resolve-tag + cosign verify
+              ├─ deploy-staging (manual approval) → cosign verify (VPS) → smoke-test → PSI → [rollback]
+              └─ deploy-production (manual approval) → cosign verify (VPS) → health-check → [rollback]
 ```
 
 ## Jobs

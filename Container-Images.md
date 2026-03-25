@@ -84,13 +84,43 @@ The `build-image.yml` GitHub Actions workflow triggers on pushes to `main`:
 ```
 dev push → CI (17 gates) → merge-to-main → pushes to main
   → build-image.yml fires
-    → multi-arch build (amd64 + arm64)
+    → multi-arch build (amd64 + arm64) with SLSA provenance + SBOM
     → push to GHCR with sha + latest tags
+    → cosign keyless signing (Sigstore OIDC)
+    → SBOM attestation (SPDX JSON via anchore/sbom-action)
+    → Trivy vulnerability scan
+```
+
+### Supply Chain Security
+
+Every pushed image is signed and attested using [Sigstore](https://sigstore.dev/) keyless signing:
+
+1. **Cosign keyless signing** — `sigstore/cosign-installer@v3` + `cosign sign --yes` using GitHub Actions OIDC identity. No secret keys to manage — the signature is tied to the workflow identity and verified against the Sigstore transparency log.
+2. **SLSA provenance** — `docker/build-push-action@v7` with `provenance: true` embeds [SLSA Build Level 2](https://slsa.dev/) provenance as an OCI attestation.
+3. **SBOM generation** — `anchore/sbom-action@v0` generates an SPDX JSON SBOM from the built image, then `cosign attest` attaches it as a signed attestation to the image digest.
+
+#### Verifying an image
+
+```bash
+# Install cosign: https://docs.sigstore.dev/cosign/system_config/installation/
+
+# Verify signature (keyless — checks Sigstore transparency log)
+cosign verify \
+  --certificate-identity-regexp="https://github.com/volchanskyi/.*" \
+  --certificate-oidc-issuer="https://token.actions.githubusercontent.com" \
+  ghcr.io/volchanskyi/opengate-server:latest
+
+# Verify SBOM attestation
+cosign verify-attestation \
+  --type spdxjson \
+  --certificate-identity-regexp="https://github.com/volchanskyi/.*" \
+  --certificate-oidc-issuer="https://token.actions.githubusercontent.com" \
+  ghcr.io/volchanskyi/opengate-server:latest
 ```
 
 ### Trivy Vulnerability Scan
 
-After building the image, the workflow runs a Trivy container image scan (`aquasecurity/trivy-action@0.35.0`) targeting CRITICAL and HIGH severity vulnerabilities. The scan blocks the workflow on any findings, preventing vulnerable images from being pushed to GHCR.
+After signing, the workflow runs a Trivy container image scan (`aquasecurity/trivy-action@0.35.0`) targeting CRITICAL and HIGH severity vulnerabilities. The scan blocks the workflow on any findings.
 
 ### Caching
 

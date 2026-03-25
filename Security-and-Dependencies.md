@@ -46,6 +46,19 @@ dependabot/* PR → dependabot-dev → (CI) → main ──► dev (auto-sync)
 
 The `merge-to-main` job merges `dependabot-dev` directly into `main` (same gate as `dev`), then immediately syncs `main` back into `dev`. A nightly `sync-from-main` workflow (04:00 UTC) also syncs `main` → both `dev` and `dependabot-dev` as a safety net.
 
+## Supply Chain Security
+
+Container images are signed and attested to ensure artifact integrity from build to deploy:
+
+| Layer | Tool | What it provides |
+|-------|------|-----------------|
+| Image signing | Cosign (keyless, Sigstore OIDC) | Proves the image was built by the GitHub Actions workflow, not tampered with in the registry |
+| SLSA provenance | `docker/build-push-action` (`provenance: true`) | SLSA Build Level 2 attestation — links image to source commit, build instructions, and builder identity |
+| SBOM | `anchore/sbom-action` (SPDX JSON) + `cosign attest` | Software Bill of Materials attached as a signed attestation — enables dependency tracking and vulnerability correlation |
+| Deploy-time verification | `cosign verify` in CD workflow + VPS `redeploy()` | Blocks deployment of unsigned or tampered images at both the CI and host level |
+
+See [[Container-Images#supply-chain-security]] for verification commands.
+
 ## API Security Hardening
 
 ### Access Control (IDOR Prevention)
