@@ -114,6 +114,11 @@ Browser (WebSocket)  ──►  Relay  ◄──  Agent (WebSocket)
 5. Browser authenticates via `?auth=<jwt>` query parameter (browser WebSocket API cannot set custom headers)
 6. On disconnect, the relay's `OnSessionEnd` callback deletes the DB session record, keeping the session table consistent with active connections
 
+### Relay Limits and Cleanup
+
+- **Max message size**: 4 MiB per WebSocket message (prevents memory exhaustion from oversized frames)
+- **Orphaned session cleanup**: When a relay send to an agent fails, the server automatically cleans up the orphaned session record from the database
+
 ### Relay Observability
 
 The relay uses structured logging via `*slog.Logger` (injected at construction):
@@ -153,8 +158,10 @@ All features use the binary frame protocol (`web/src/lib/protocol/`) and share a
 
 ### UI Infrastructure
 
+- **ErrorBoundary**: Top-level `<ErrorBoundary>` wraps the app for crash resilience — catches render errors and displays a recovery UI instead of a blank screen
+- **Lazy loading**: All feature pages use `React.lazy` + `<Suspense>` for code-splitting, producing 16+ chunks that load on demand
 - **Breadcrumbs**: Context-aware breadcrumb navigation rendered on every page via `<Breadcrumbs />`
-- **Toast notifications**: Global toast system (`useToast` hook + `<ToastContainer />`) for success/error feedback
+- **Toast notifications**: Global toast system (`useToast` hook + `<ToastContainer />`) for success/error feedback. Toast IDs use `crypto.randomUUID()` for uniqueness. The toast container has `aria-live` for screen reader accessibility
 - **Device search/filter**: Inline search on the device list page to filter devices by hostname
 
 ## Agent Session Handler

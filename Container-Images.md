@@ -88,6 +88,10 @@ dev push → CI (17 gates) → merge-to-main → pushes to main
     → push to GHCR with sha + latest tags
 ```
 
+### Trivy Vulnerability Scan
+
+After building the image, the workflow runs a Trivy container image scan (`aquasecurity/trivy-action@0.35.0`) targeting CRITICAL and HIGH severity vulnerabilities. The scan blocks the workflow on any findings, preventing vulnerable images from being pushed to GHCR.
+
 ### Caching
 
 Docker layer caching uses GitHub Actions cache (`type=gha`) to avoid rebuilding unchanged layers. The Go module download and npm install stages benefit most from this.

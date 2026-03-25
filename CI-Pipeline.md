@@ -91,7 +91,7 @@ The CI workflow contains **23 jobs** grouped by concern:
 | Group | Jobs | Purpose |
 |-------|------|---------|
 | **Rust** | `rust-lint`, `rust-test` | `cargo fmt` + clippy, nextest + golden file generation + llvm-cov coverage |
-| **Go** | `go-lint`, `go-unit`, `go-integration` | `go vet`, unit tests with coverage, QUIC integration tests |
+| **Go** | `go-lint`, `go-unit`, `go-integration` | `go vet` + OpenAPI codegen sync check, unit tests with coverage, QUIC integration tests |
 | **Web** | `web-lint`, `web-unit`, `web-integration` | ESLint; unit/component tests (with v8 coverage) + Vite build; integration tests |
 | **Bundle Size** | `web-bundle-size` | `size-limit` gzip size check (JS ≤250KB, CSS ≤10KB, Total ≤260KB). Runs in parallel with other web jobs. |
 | **API Docs** | `deploy-api-docs` | Deploys OpenAPI spec + Scalar viewer to gh-pages (dev push only) |
@@ -113,6 +113,10 @@ The CI workflow contains **23 jobs** grouped by concern:
 The **golden verification** job is sequenced after Rust so the Go verifier always works against freshly generated fixtures — this prevents Rust ↔ Go wire-format drift from going undetected.
 
 Pull requests execute every job except auto-merge. Benchmarks only run on `dev` pushes.
+
+### OpenAPI Codegen Sync
+
+The `go-lint` job verifies that generated Go code from the OpenAPI spec is up to date. It runs `go generate ./internal/api/` and then `git diff --exit-code` — if the generated output differs from what is committed, the job fails. This can also be checked locally via `make verify-codegen`.
 
 ## Coverage
 

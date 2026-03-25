@@ -66,11 +66,29 @@ The `isGroupOwner()` helper resolves ownership by querying `device → group →
 
 Non-admin users listing devices without a `group_id` filter receive only devices belonging to their own groups via `ListDevicesForOwner()`.
 
+### Rate Limiting
+
+Per-IP rate limiting is enforced at the middleware level:
+
+| Scope | Rate | Burst |
+|-------|------|-------|
+| Global (all routes) | 100 req/s | 200 |
+| Auth endpoints (`/auth/login`, `/auth/register`) | 10 req/s | 20 |
+
+Rate limits are tracked per client IP. When behind a reverse proxy, the real IP is extracted from the `X-Forwarded-For` header.
+
+### Request Timeout
+
+All API routes have a 30-second request timeout enforced by `RequestTimeout` middleware. WebSocket relay routes are excluded from the timeout to allow long-lived connections.
+
 ### Input Validation
 
 - **Password length**: 8–72 characters enforced at registration (72 is the bcrypt truncation limit)
+- **Email format**: Validated via `net/mail.ParseAddress` at registration — rejects malformed addresses
 - **Request body size**: 1 MB limit via `MaxBodySize` middleware on all API endpoints
 - **Duplicate email**: Registration checks for existing email before insert, returns generic "registration failed" to prevent account enumeration
+- **CSR signature**: Agent CSR signatures are verified (`x509.ParseCertificateRequest` + `CheckSignature`) before the CA signs them, preventing submission of forged CSRs
+- **JWT secret length**: Minimum 32 characters enforced at server startup — the server refuses to start with a weak secret
 
 ### Error Sanitization
 
@@ -80,6 +98,7 @@ All API error responses return generic messages. Internal error details (SQL err
 
 The API server adds defense-in-depth headers via `SecurityHeaders` middleware:
 
+- `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`
 - `X-Content-Type-Options: nosniff`
 - `X-Frame-Options: DENY`
 - `Referrer-Policy: strict-origin-when-cross-origin`

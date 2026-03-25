@@ -91,6 +91,17 @@ const { data, error } = await api.GET('/api/v1/groups');
 | `/api/v1/updates/manifests` | GET | No | List agent update manifests |
 | `/ws/relay/{token}` | GET | Token | WebSocket relay (bidirectional agent↔browser pipe) |
 
+## Rate Limiting
+
+All API endpoints are subject to per-IP rate limiting:
+
+| Scope | Rate | Burst |
+|-------|------|-------|
+| Global | 100 req/s | 200 |
+| Auth (`/auth/login`, `/auth/register`) | 10 req/s | 20 |
+
+Requests exceeding the limit receive `429 Too Many Requests`. A 30-second request timeout applies to all API routes (WebSocket routes are excluded).
+
 ## Authentication
 
 Protected endpoints require a JWT bearer token in the `Authorization` header:

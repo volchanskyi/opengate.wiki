@@ -152,6 +152,19 @@ cd web && npx playwright test
 cd deploy && docker compose -f docker-compose.test.yml down -v
 ```
 
+## Security & Middleware Tests
+
+The codebase audit added targeted tests for security hardening:
+
+| Test File | Coverage |
+|-----------|----------|
+| `server/internal/api/ratelimit_test.go` | Under/over limit behavior, per-IP independence, `X-Forwarded-For` parsing |
+| `server/internal/api/middleware_test.go` | `RequestTimeout` middleware, HSTS header assertion in `SecurityHeaders` |
+| `server/internal/api/handlers_auth_test.go` | Email validation (invalid formats rejected, valid formats accepted) |
+| `web/src/components/ErrorBoundary.test.tsx` | Error boundary renders fallback UI on child component crash |
+
+The existing 22 Playwright E2E tests continue to pass with the auth rate limiter active, confirming no regressions from the new middleware.
+
 ## Load Tests
 
 ### k6 HTTP/WS Scenarios

@@ -73,6 +73,19 @@ Grafana does not need the app network — it only talks to VictoriaMetrics and L
 | Node Exporter | `prom/node-exporter:v1.9.1` | ~15 MB | Host system metrics (CPU, RAM, disk, network) |
 | Uptime Kuma | `louislam/uptime-kuma:1` | ~60 MB | Uptime monitoring, public status page |
 
+#### Container Resource Limits
+
+All monitoring containers have memory and CPU limits:
+
+| Container | Memory Limit | CPU Limit |
+|-----------|-------------|-----------|
+| VictoriaMetrics | 512 MB | 0.5 |
+| Grafana | 256 MB | 0.5 |
+| Loki | 256 MB | 0.5 |
+| Promtail | 128 MB | 0.25 |
+| Node Exporter | 64 MB | 0.25 |
+| Uptime Kuma | 256 MB | 0.25 |
+
 ### Component Details
 
 **VictoriaMetrics** (:8428) — Time-series metrics database. Pulls (scrapes) numeric metrics from two targets every 15s: OpenGate server at `:8080/metrics` (HTTP rates, latencies, connected agents, relay sessions, DB stats, Go runtime) and Node Exporter at `:9100` (host CPU, memory, disk, network). Also scrapes itself every 30s for self-monitoring. 30-day retention.
@@ -170,6 +183,17 @@ Grafana Unified Alerting routes alerts to Telegram:
 
 Alert rules are provisioned from `deploy/grafana/provisioning/alerting/alert-rules.yml`.
 
+### VictoriaMetrics Recording & Alerting Rules
+
+In addition to Grafana alerting, VictoriaMetrics evaluates its own alerting rules from `deploy/victoriametrics/alerts.yml`:
+
+| Alert | Condition | Severity |
+|-------|-----------|----------|
+| ServerDown | `up{job="opengate"} == 0` for 1m | Critical |
+| HighMemoryUsage | Memory usage exceeds threshold | Warning |
+| HighErrorRate | Elevated HTTP error rate | Warning |
+| HighP95Latency | p95 request latency above threshold | Warning |
+
 **Contact points and notification policies** are configured manually via the Grafana UI (Alerting → Contact points, Alerting → Notification policies). File-based provisioning of the Telegram contact point is blocked by [Grafana bug #69950](https://github.com/grafana/grafana/issues/69950): numeric Telegram chat IDs are unmarshaled as JSON numbers instead of strings, causing Grafana to crash on startup. The provisioning files (`contact-points.yml`, `notification-policies.yml`) are intentionally left empty with comments explaining this.
 
 ## Data Retention
@@ -187,7 +211,8 @@ deploy/
 ├── docker-compose.monitoring.yml    # Monitoring stack definition
 ├── .env.monitoring.example          # Required env vars (secrets)
 ├── victoriametrics/
-│   └── scrape.yml                   # Prometheus-format scrape targets
+│   ├── scrape.yml                   # Prometheus-format scrape targets
+│   └── alerts.yml                   # Alerting rules (ServerDown, HighMemory, HighErrorRate, HighP95Latency)
 ├── loki/
 │   └── loki-config.yml              # Loki single-binary config
 ├── promtail/

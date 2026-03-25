@@ -69,6 +69,16 @@ Services:
 - **web-init** — One-shot init container that copies web assets from the server image into a shared `web-assets` volume (runs once per deploy, `restart: "no"`)
 - **caddy** — Reverse proxy + SPA file server on ports 80/443, auto-TLS via Let's Encrypt, HTTP/3
 
+#### Container Resource Limits
+
+All production containers have memory and CPU limits to prevent runaway processes from starving the VPS:
+
+| Container | Memory Limit | CPU Limit |
+|-----------|-------------|-----------|
+| server | 512 MB | 1.0 |
+| caddy | 256 MB | 0.5 |
+| web-init | 128 MB | — |
+
 The server's HTTP port (8080) is only exposed to the Caddy container, not the host. Caddy serves the React SPA from `/srv/web` (mounted read-only from the `web-assets` volume) with `try_files` fallback to `index.html` for client-side routing.
 
 ### Staging
@@ -78,6 +88,8 @@ docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d
 ```
 
 Staging uses offset ports (18080, 18443, 19090, 14433) and a separate `.env.staging` file with secrets from GitHub environment configuration. Staging is persistent — it stays running between deployments, just like production. Access staging via SSH tunnel (`ssh -L 18080:127.0.0.1:18080 ubuntu@<VPS>`).
+
+**Note:** The staging compose file uses the `!override` YAML tag, which requires Docker Compose v2.24+.
 
 ## VPS
 
