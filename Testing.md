@@ -162,8 +162,70 @@ The codebase audit added targeted tests for security hardening:
 | `server/internal/api/middleware_test.go` | `RequestTimeout` middleware, HSTS header assertion in `SecurityHeaders` |
 | `server/internal/api/handlers_auth_test.go` | Email validation (invalid formats rejected, valid formats accepted) |
 | `web/src/components/ErrorBoundary.test.tsx` | Error boundary renders fallback UI on child component crash |
+| `server/tests/integration/middleware_ws_test.go` | Full middleware stack preserves `http.Hijacker` for WS upgrades, relay route bypasses 30s `RequestTimeout` |
 
 The existing 22 Playwright E2E tests continue to pass with the auth rate limiter active, confirming no regressions from the new middleware.
+
+## Cross-Component Integration Tests
+
+These tests exercise multi-component interaction paths that unit tests cannot cover:
+
+### Agent SessionHandler (Rust)
+
+`agent/crates/mesh-agent-core/src/session/handler.rs` — 8 unit tests covering frame dispatch, permission enforcement, and error paths:
+
+| Test | What It Verifies |
+|------|-----------------|
+| `test_handle_frame_ping_responds_pong` | Ping frame → Pong response |
+| `test_handle_frame_terminal_no_session` | Terminal frame with no active session — no panic |
+| `test_handle_frame_unexpected_type_ignored` | Desktop frame from browser silently ignored |
+| `test_handle_control_mouse_move_permitted` | `permissions.input = true` → `InputInjector` called |
+| `test_handle_control_mouse_move_denied` | `permissions.input = false` → injector NOT called |
+| `test_handle_control_file_list_success` | `FileListRequest` → `FileListResponse` on channel |
+| `test_handle_control_file_list_error` | `FileListRequest` for nonexistent path → `FileListError` |
+| `test_send_frame_closed_channel` | Closed channel → `SessionError::WebSocket` |
+
+Uses `RecordingInjector` mock that records all `inject_*` calls for assertion.
+
+### Relay Protocol Frame Roundtrip (Go)
+
+`server/tests/integration/relay_data_test.go` — `TestRelayProtocolFrameRoundTrip` with 4 sub-tests:
+
+| Sub-test | Direction | Frame |
+|----------|-----------|-------|
+| `control_mouse_move` | browser → agent | msgpack `MouseMove{X:100,Y:200}` |
+| `control_file_list_request` | browser → agent | msgpack `FileListRequest{Path:"/home"}` |
+| `terminal_frame` | agent → browser | msgpack `TerminalFrame{Data:"ls -la\n"}` |
+| `bidirectional_control` | both ways | Simultaneous `MouseMove` + `FileListResponse` |
+
+Sends properly encoded `[type][4-byte BE length][payload]` frames through the full QUIC+WebSocket relay path and verifies msgpack decoding on the receiving side.
+
+### WebRTC Signaling via Relay (Go)
+
+`server/tests/integration/signaling_relay_test.go` — 2 tests:
+
+| Test | What It Verifies |
+|------|-----------------|
+| `TestSignalingFlowThroughRelay` | Full signaling lifecycle: SDP offer → answer → ICE candidates → dual SwitchAck → tracker reaches `PhaseConnected` |
+| `TestSignalingTimeout` | Offer sent, no answer → tracker records `PhaseFailed` |
+
+Uses fake SDP strings — the relay is message-agnostic and just forwards binary frames.
+
+### OTA Update Pipeline (Go + Rust)
+
+**Go** (`server/tests/integration/update_test.go`) — 3 tests:
+
+| Test | What It Verifies |
+|------|-----------------|
+| `TestUpdatePublishAndPush` | Admin publishes manifest → pushes update → agent receives `AgentUpdate` on QUIC → sends `AgentUpdateAck` → DB records update |
+| `TestUpdatePushSkipsCurrentVersion` | Agent already on target version → `pushed_count=0` |
+| `TestUpdatePushNoMatchingOS` | Manifest for windows/amd64, agent is linux/amd64 → not pushed |
+
+**Rust** (`agent/crates/mesh-agent-core/src/update.rs`) — 1 integration test:
+
+| Test | What It Verifies |
+|------|-----------------|
+| `test_apply_update_full_pipeline` | Mock HTTP server serves fake binary → `apply_update()` downloads, verifies SHA-256, validates Ed25519 signature, backs up old binary to `.prev`, replaces current binary, writes `.update-pending` sentinel |
 
 ## Load Tests
 

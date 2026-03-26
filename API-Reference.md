@@ -74,7 +74,7 @@ const { data, error } = await api.GET('/api/v1/groups');
 | `/api/v1/groups/{id}` | GET | JWT | Get a group |
 | `/api/v1/groups/{id}` | DELETE | JWT | Delete a group |
 | `/api/v1/devices` | GET | JWT | List devices (optional `group_id` filter) |
-| `/api/v1/devices/{id}` | GET | JWT | Get a device |
+| `/api/v1/devices/{id}` | GET | JWT | Get a device (includes `capabilities` array) |
 | `/api/v1/devices/{id}` | PATCH | JWT | Update device (reassign `group_id`) |
 | `/api/v1/devices/{id}` | DELETE | JWT | Delete a device |
 | `/api/v1/sessions` | POST | JWT | Create a remote session |

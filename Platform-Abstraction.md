@@ -44,6 +44,23 @@ detect_runtime()
 
 Null implementations are returned when running in containers or environments where the real backend is unavailable (e.g., no X11 display).
 
+## Capability Detection
+
+`platform-linux` provides `has_display()` to detect whether a graphical display server is available:
+
+```rust
+pub fn has_display() -> bool {
+    std::env::var_os("DISPLAY").is_some() || std::env::var_os("WAYLAND_DISPLAY").is_some()
+}
+```
+
+The agent uses this at startup to conditionally register capabilities:
+
+- **Terminal** and **FileManager** are always advertised (available on all platforms)
+- **RemoteDesktop** is only advertised when `has_display()` returns true (Linux) or unconditionally on Windows
+
+Capabilities are sent in the `AgentRegister` control message, persisted to the `devices.capabilities` JSON column in the database, and exposed via the Device REST API. The web client uses them to hide unsupported session tabs (e.g., Desktop and Chat tabs are hidden for headless agents).
+
 ## Compilation
 
 - Linux implementations live in `platform-linux` and compile unconditionally (X11 is feature-gated)

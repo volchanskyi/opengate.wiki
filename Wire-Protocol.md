@@ -87,7 +87,7 @@ The `type` field is a string that identifies the variant, enabling cross-languag
 
 **TerminalFrame**: `data` (raw bytes)
 
-**FileFrame**: `offset`, `total_size`, `data` (raw bytes, 256 KiB chunks)
+**FileFrame**: `offset`, `total_size`, `data` (raw bytes, 256 KiB chunks). The browser sends a `FileDownloadRequest` control message, then the agent streams back FileFrame chunks. The browser accumulates chunks via `DownloadAccumulator` and on completion either triggers a browser download (save-to-disk) or displays the content in an in-browser file viewer. Empty files produce a single frame with `total_size: 0` and empty `data`.
 
 ## Cross-Language Compatibility
 

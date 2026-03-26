@@ -33,9 +33,10 @@ Ten tables managed by `golang-migrate`:
 │─────────────────────│   │   │ group_id FK (nullable)│
 │ token         PK    │   │   │ hostname            │
 │ device_id     FK    │───┤   │ os                  │
-│ user_id       FK    │───┤   │ status              │
-│ created_at          │   │   │ last_seen           │
-└─────────────────────┘   │   │ created_at          │
+│ user_id       FK    │───┤   │ capabilities (JSON) │
+│ created_at          │   │   │ status              │
+└─────────────────────┘   │   │ last_seen           │
+                          │   │ created_at          │
                           │   │ agent_version       │
                           │   │ updated_at          │
 ┌─────────────────────┐   │   └─────────────────────┘
@@ -80,6 +81,8 @@ The `device_updates` table tracks OTA update push/ack status per device:
 | `acked_at` | TEXT | ISO 8601 timestamp when agent acknowledged (nullable) |
 
 Indexed on `device_id` and `version` for fast lookups.
+
+The `devices.capabilities` column stores a JSON array of capability strings (e.g., `'["Terminal","FileManager","RemoteDesktop"]'`). Capabilities are reported by the agent during registration and persisted via `UpsertDevice`. The web client uses this field to determine which session tabs to show.
 
 The `devices.group_id` foreign key is nullable with `ON DELETE SET NULL` — deleting a group ungroups its devices (sets `group_id` to NULL). Newly enrolled devices start with `group_id = NULL` until assigned to a group. The `agent_sessions.device_id` foreign key cascades on delete.
 
