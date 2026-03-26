@@ -54,6 +54,16 @@ Admin UI                    Server                           Agent
 | **Update engine** | `agent/crates/mesh-agent-core/src/update.rs` | Download, verify, atomic replace, rollback |
 | **Control handler** | `agent/crates/mesh-agent/src/main.rs` | Version comparison, ack, watchdog, signing key management |
 
+## Agent Version Detection
+
+The agent binary version (`AGENT_VERSION`) is determined at build time via `build.rs` with a priority chain:
+
+1. **`OPENGATE_VERSION` env var** — set by CI from the git tag (e.g. `v0.15.4` → `0.15.4`)
+2. **`git describe --tags --abbrev=0`** — auto-detects from the nearest git tag (local dev builds)
+3. **`CARGO_PKG_VERSION`** — last-resort fallback from `Cargo.toml`
+
+This ensures local builds, CI builds, and release builds all report the correct version without manual bumps.
+
 ## Version Comparison
 
 Before applying an update, the agent compares the incoming version against its current version using semver:
@@ -116,6 +126,20 @@ The Settings > Agent Updates page (`/settings/updates`) provides:
 
 - **Manifest list**: All published versions with OS/arch, hash, signature
 - **Publish form**: Create new manifests manually
-- **Push updates**: Push a specific version to eligible agents (filters by current version)
+- **Push updates**: Push a specific version to eligible agents (filters by OS/arch after normalization)
 - **Status view**: Per-device update status (pending/success/failed) after a push
 - **Signing key display**: The server's Ed25519 public key for reference
+
+## OS/Arch Normalization
+
+Agents report platform information using native identifiers (e.g. `Ubuntu 22.04.4 LTS`, `x86_64`), while update manifests use GOOS-style values (`linux`, `amd64`). The server normalizes agent-reported values before matching:
+
+| Agent reports | Normalized to |
+|--------------|---------------|
+| `Ubuntu 22.04 LTS`, `Debian GNU/Linux 12`, `Fedora Linux 40`, `CentOS Stream 9`, `Alpine Linux`, `Arch Linux`, `Red Hat Enterprise Linux` | `linux` |
+| `Windows 11 Pro` | `windows` |
+| `macOS 14.4` | `darwin` |
+| `x86_64` | `amd64` |
+| `aarch64` | `arm64` |
+
+This normalization is applied in `eligibleAgents()` in `handlers_updates.go`.
