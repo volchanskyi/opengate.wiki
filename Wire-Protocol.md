@@ -83,7 +83,7 @@ The `type` field is a string that identifies the variant, enabling cross-languag
 
 ### Data Frame Types
 
-**DesktopFrame**: `sequence`, `x`, `y`, `width`, `height`, `encoding` (Raw/Zlib/Zstd/H264Idr/H264Delta), `data` (raw bytes)
+**DesktopFrame**: `sequence`, `x`, `y`, `width`, `height`, `encoding` (Raw/Zlib/Zstd/Jpeg/H264Idr/H264Delta), `data` (raw bytes)
 
 **TerminalFrame**: `data` (raw bytes)
 
@@ -111,6 +111,8 @@ This catches any encoding drift between the two codecs. The CI pipeline sequence
 ```
 testdata/golden/
 ├── control_message_*.bin    # Framed control messages
+├── desktop_frame.bin        # Desktop frame (Zstd encoding)
+├── desktop_frame_jpeg.bin   # Desktop frame (Jpeg encoding)
 ├── handshake_*.bin          # Raw handshake messages
 └── ...
 ```

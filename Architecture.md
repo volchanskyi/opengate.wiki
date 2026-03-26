@@ -185,10 +185,11 @@ Server                         Agent
 
 The `SessionHandler` (Rust) manages the full lifecycle:
 
-- **Desktop capture**: Streams screen frames at ~30 FPS via the relay
+- **Desktop capture**: Streams JPEG-encoded screen frames at ~10 FPS via the relay (quality 70, falls back to raw on encode failure)
 - **Terminal**: Spawns a PTY (`portable-pty`) and bridges stdin/stdout over terminal frames
 - **File operations**: Directory listing, chunked download (256 KiB), permission-gated access
 - **Input injection**: Mouse/keyboard events forwarded to the OS via platform traits
+- **Chat echo**: `ChatMessage` from the browser is echoed back with `sender: "agent"`, enabling basic chat between the browser user and the agent
 
 ## WebRTC Upgrade (Optional P2P)
 

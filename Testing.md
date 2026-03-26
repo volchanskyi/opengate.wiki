@@ -183,6 +183,8 @@ These tests exercise multi-component interaction paths that unit tests cannot co
 | `test_handle_control_mouse_move_denied` | `permissions.input = false` → injector NOT called |
 | `test_handle_control_file_list_success` | `FileListRequest` → `FileListResponse` on channel |
 | `test_handle_control_file_list_error` | `FileListRequest` for nonexistent path → `FileListError` |
+| `test_handle_control_chat_echoes_back` | `ChatMessage` → echoed with `sender: "agent"` |
+| `test_handle_control_chat_preserves_text` | Unicode and empty string preserved in echo |
 | `test_send_frame_closed_channel` | Closed channel → `SessionError::WebSocket` |
 
 Uses `RecordingInjector` mock that records all `inject_*` calls for assertion.
