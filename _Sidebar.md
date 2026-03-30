@@ -14,3 +14,4 @@
 - [[Infrastructure]]
 - [[Agent Updates]]
 - [[Security and Dependencies]]
+- [[Architecture Decision Records]]
