@@ -69,7 +69,7 @@ The `mesh-agent` binary (`agent/crates/mesh-agent/src/main.rs`) is the entry poi
 - **CSR enrollment**: On first boot, generates CSR and enrolls via HTTP to obtain a CA-signed certificate
 - **QUIC mTLS connection**: Connects to the server using `quinn` with ALPN protocol `"opengate"`, client cert from the agent's identity, and the server CA for root verification
 - **Binary handshake**: Reads `ServerHello`, sends `AgentHello` with SHA-384 cert hash and random nonce
-- **Registration**: Sends `AgentRegister` with hostname, OS, architecture, version, and capabilities (RemoteDesktop, Terminal, FileManager)
+- **Registration**: Sends `AgentRegister` with hostname, OS, architecture, version, and capabilities (Terminal, FileManager on Linux; RemoteDesktop added on Windows/Mac)
 - **Control loop**: Dispatches `SessionRequest` (spawns session handler), `AgentUpdate` (semver check, apply, ack, exit code 42 for systemd restart), and handles pings
 - **Auto-update**: Downloads binary, verifies SHA-256 + Ed25519 signature, atomic replace with `.prev` backup, rollback watchdog on restart. See [[Agent Updates]]
 - **Deregistration**: On receiving `AgentDeregistered`, removes local identity files (certs, keys, device ID) and exits cleanly. The server maintains an in-memory tombstone set to reject reconnection attempts from deleted devices
