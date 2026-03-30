@@ -166,7 +166,7 @@ The MPS certificate uses RSA 2048 because Intel AMT firmware does not support EC
 | `chi/v5` | HTTP router |
 | `golang-jwt/v5` | JWT authentication |
 | `golang-migrate/v4` | Database migrations |
-| `quic-go` v0.49 | QUIC transport for agent connections |
+| `quic-go` v0.59 | QUIC transport for agent connections |
 | `modernc.org/sqlite` | Pure-Go SQLite driver (no CGO) |
 | `vmihailenco/msgpack/v5` | MessagePack codec |
 
@@ -182,7 +182,7 @@ The MPS certificate uses RSA 2048 because Intel AMT firmware does not support EC
 | `rmp-serde` 1 | MessagePack codec |
 | `tokio` 1 | Async runtime |
 | `async-trait` 0.1 | Object-safe async traits (`ScreenCapture`) |
-| `criterion` 0.5 | Benchmarking (dev) |
+| `criterion` 0.8 | Benchmarking (dev) |
 
 ### Web (Frontend)
 

@@ -59,7 +59,7 @@ The `type` field is a string that identifies the variant, enabling cross-languag
 
 | Variant | Direction | Fields |
 |---------|-----------|--------|
-| `AgentRegister` | Agent → Server | `capabilities`, `hostname`, `os` |
+| `AgentRegister` | Agent → Server | `capabilities`, `hostname`, `os`, `arch`, `version` |
 | `AgentHeartbeat` | Agent → Server | `timestamp` |
 | `SessionAccept` | Agent → Server | `token`, `relay_url` |
 | `SessionReject` | Agent → Server | `token`, `reason` |

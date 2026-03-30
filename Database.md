@@ -13,7 +13,7 @@ SQLite with the following configuration:
 
 ## Schema
 
-Ten tables managed by `golang-migrate`:
+Thirteen tables managed by `golang-migrate`:
 
 ```
 ┌─────────────────────┐       ┌─────────────────────┐
@@ -65,6 +65,21 @@ Ten tables managed by `golang-migrate`:
 │ updated_at              │
 └─────────────────────────┘
 ```
+
+### Enrollment Tokens Table
+
+The `enrollment_tokens` table tracks tokens used for agent CSR enrollment:
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | TEXT PK | UUID |
+| `token` | TEXT UQ | The enrollment token string |
+| `label` | TEXT | Human-readable label |
+| `created_by` | TEXT FK | References `users(id)` |
+| `max_uses` | INTEGER | Maximum allowed enrollments (0 = unlimited) |
+| `use_count` | INTEGER | Current enrollment count |
+| `expires_at` | TEXT | ISO 8601 expiration timestamp |
+| `created_at` | TEXT | ISO 8601 creation timestamp |
 
 ### Device Updates Table
 
@@ -127,13 +142,18 @@ server/internal/db/migrations/
 ├── 001_initial.down.sql
 ├── 002_amt_devices.up.sql   # Intel AMT device tracking
 ├── 002_amt_devices.down.sql
-├── ...
+├── 003_agent_version.up.sql     # Add agent_version column to devices
+├── 003_agent_version.down.sql
+├── 004_enrollment_tokens.up.sql # CSR enrollment token management
+├── 004_enrollment_tokens.down.sql
 ├── 005_security_groups.up.sql   # Security groups + membership (RBAC)
 ├── 005_security_groups.down.sql
 ├── 006_nullable_device_group.up.sql   # Nullable device group_id (SET NULL on group delete)
 ├── 006_nullable_device_group.down.sql
 ├── 007_device_updates.up.sql   # OTA update tracking (push/ack status per device)
-└── 007_device_updates.down.sql
+├── 007_device_updates.down.sql
+├── 008_device_capabilities.up.sql  # Add capabilities JSON column to devices
+└── 008_device_capabilities.down.sql
 ```
 
 On first startup, the server creates the SQLite database under the configured `data-dir` and runs all pending migrations.

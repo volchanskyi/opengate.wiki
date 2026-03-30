@@ -56,20 +56,9 @@ The `x11` feature enables real screen capture via `x11rb` (pure Rust, no `libxcb
 
 ## Capability Detection
 
-`platform-linux` provides `has_display()` to detect whether a graphical display server is available:
+Linux agents statically report **Terminal** and **FileManager** capabilities. Windows/Mac agents additionally report **RemoteDesktop**. There is no runtime display detection on Linux — the capability set is fixed at compile time.
 
-```rust
-pub fn has_display() -> bool
-```
-
-Detection uses socket probing (`UnixStream::connect`) rather than checking file existence — this correctly handles WSLg stubs on WSL2 (X11 socket exists but isn't functional) and numbered Wayland sockets (`wayland-0`, `wayland-1`, etc.).
-
-The agent uses this at startup to conditionally register capabilities:
-
-- **Terminal** and **FileManager** are always advertised (available on all platforms)
-- **RemoteDesktop** is only advertised when `has_display()` returns true (Linux) or unconditionally on Windows
-
-Capabilities are sent in the `AgentRegister` control message, persisted to the `devices.capabilities` JSON column in the database, and exposed via the Device REST API. The web client uses them to hide unsupported session tabs (e.g., Desktop and Chat tabs are hidden for headless agents).
+Capabilities are sent in the `AgentRegister` control message, persisted to the `devices.capabilities` JSON column in the database, and exposed via the Device REST API. The web client uses them to hide unsupported session tabs (e.g., Desktop and Chat tabs are hidden for agents without `RemoteDesktop`).
 
 ## Compilation
 

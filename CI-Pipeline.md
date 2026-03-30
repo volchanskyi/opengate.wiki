@@ -60,7 +60,7 @@ dev (features) ───────────────────┘    �
 
                └─────────────── any job fails (non-PR) ─────────────────┐
                                                                         ▼
-                                                    Notify failure (needs all 20 jobs)
+                                                    Notify failure (needs all 24 upstream jobs)
                                                     └─ Creates/updates GitHub Issue per failed job
 
            Go Benchmarks Workflow      Rust Benchmarks Workflow
@@ -89,7 +89,7 @@ dev (features) ───────────────────┘    �
 
 ## Jobs
 
-The CI workflow contains **23 jobs** grouped by concern:
+The CI workflow contains **26 jobs** grouped by concern:
 
 | Group | Jobs | Purpose |
 |-------|------|---------|
@@ -106,7 +106,7 @@ The CI workflow contains **23 jobs** grouped by concern:
 | **E2E** | `e2e` | Playwright end-to-end + Lighthouse CI audits via `docker-compose.test.yml` (needs all prior checks + bundle-size) |
 | **Perf Publish** | `perf-publish` | Publishes Lighthouse scores and bundle size history to gh-pages for trending (dev push only, not gated) |
 | **Load** | `load-test` | k6 HTTP/WS load test scenarios (on-demand/scheduled only) |
-| **Merge** | `merge-to-main` | Auto-merge `dev` or `dependabot-dev` → `main` after all gate jobs pass (including E2E + bundle-size); updates coverage badge on `dev` pushes |
+| **Merge** | `merge-to-main` | Auto-merge `dev` or `dependabot-dev` → `main` after all 19 gate jobs pass (including E2E + bundle-size + benchmarks); updates coverage badge on `dev` pushes |
 | **Auto-tag** | `auto-tag` | Determines semver bump from conventional commits, generates Keep a Changelog entry, commits CHANGELOG.md, and pushes a git tag (triggers `release-agent.yml`) |
 | **Sync** | `sync-branches` | Sync `main` back to the other branch after a successful merge (runs as a separate job so sync failures don't block the merge or badge update) |
 | **Notify** | `notify-failure` | Auto-creates GitHub Issues when any job fails (push/schedule/dispatch only — not PRs). One issue per failed job per branch, with error log excerpts. |
@@ -206,8 +206,8 @@ Branch protection uses **repository rulesets** (not legacy branch protection rul
 
 | Branch | Mechanism | Rules |
 |--------|-----------|-------|
-| `main` | Legacy branch protection | No force pushes, no deletion. All 17 gate jobs required as status checks — pushes are blocked until every check passes. `merge-to-main` CI job is the only authorized writer. |
-| `dev`, `dependabot-dev` | Ruleset: **CI Gate** | All 17 gate jobs as required status checks; no deletion; no force pushes. Repository admins bypass all rules (enables direct pushes for development and CI sync pushes). |
+| `main` | Legacy branch protection | No force pushes, no deletion. All 19 gate jobs required as status checks — pushes are blocked until every check passes. `merge-to-main` CI job is the only authorized writer. |
+| `dev`, `dependabot-dev` | Ruleset: **CI Gate** | All 19 gate jobs as required status checks; no deletion; no force pushes. Repository admins bypass all rules (enables direct pushes for development and CI sync pushes). |
 
 The **CI Gate** ruleset replaces legacy branch protection on `dev` and `dependabot-dev`. Key differences from the legacy approach:
 - **Bypass actors:** Repository admins can push directly without passing status checks (legacy protection had `enforce_admins: false` which achieved the same effect, but rulesets make the bypass explicit).
