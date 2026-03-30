@@ -156,7 +156,7 @@ The React web client (`web/`) provides management and session features:
 
 All features use the binary frame protocol (`web/src/lib/protocol/`) and share a single WebSocket connection managed by a Zustand store (`web/src/state/connection-store.ts`).
 
-**Capability-based tab visibility**: The Session View dynamically shows/hides tabs based on the device's reported capabilities. Agents detect available capabilities at startup (e.g., `has_display()` checks for `DISPLAY`/`WAYLAND_DISPLAY` on Linux) and register them with the server. The web client receives capabilities via the Device API and passes them to Session View via React Router state. Headless devices (no GUI) will only show Terminal and Files tabs; Desktop and Chat tabs require the `RemoteDesktop` capability.
+**Capability-based tab visibility**: The Session View dynamically shows/hides tabs based on the device's reported capabilities. Linux agents report Terminal + FileManager only; Windows/Mac agents additionally report RemoteDesktop. The web client receives capabilities via the Device API and passes them to Session View via React Router state. Devices without the `RemoteDesktop` capability will only show Terminal and Files tabs; Desktop and Chat tabs require it.
 
 ### UI Infrastructure
 
