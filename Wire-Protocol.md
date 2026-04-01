@@ -77,9 +77,17 @@ The `type` field is a string that identifies the variant, enabling cross-languag
 | `TerminalResize` | Browser → Agent | `cols`, `rows` |
 | `FileListRequest` | Browser → Agent | `path` |
 | `FileListResponse` | Agent → Browser | `path`, `entries` |
+| `FileListError` | Agent → Browser | `path`, `error` |
 | `FileDownloadRequest` | Browser → Agent | `path` |
 | `FileUploadRequest` | Browser → Agent | `path`, `total_size` |
 | `ChatMessage` | Bidirectional | `text`, `sender` |
+| `RestartAgent` | Server → Agent | _(none)_ |
+| `RequestHardwareReport` | Server → Agent | _(none)_ |
+| `HardwareReport` | Agent → Server | `cpu_model`, `cpu_cores`, `ram_total_mb`, `disk_total_mb`, `disk_free_mb`, `network_interfaces` |
+| `RequestUpdate` | Agent → Server | _(none)_ |
+| `UpdateCheckResponse` | Server → Agent | `available`, `version`, `url`, `sha256`, `signature` |
+| `RequestChatToken` | Agent → Server | `device_id` |
+| `ChatTokenResponse` | Server → Agent | `url`, `token` |
 
 ### Data Frame Types
 

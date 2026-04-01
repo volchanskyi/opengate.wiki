@@ -96,6 +96,7 @@ Standard HTTP with JWT bearer-token authentication. Passwords are bcrypt-hashed 
 - **AgentAPI** handles QUIC connections: handshake, registration, heartbeat, disconnect
 - **REST API** serves device/group/user management and authentication endpoints
 - **SQLite** (WAL mode, single writer) is the shared persistence layer
+- **Multiserver** (`server/internal/multiserver/`) is a stub package for Phase 13 — peer server discovery and agent routing across multiple instances (not yet implemented)
 
 ## WebSocket Relay
 

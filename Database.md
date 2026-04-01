@@ -13,7 +13,7 @@ SQLite with the following configuration:
 
 ## Schema
 
-Thirteen tables managed by `golang-migrate`:
+Fourteen tables managed by `golang-migrate`:
 
 ```
 ┌─────────────────────┐       ┌─────────────────────┐
@@ -132,6 +132,23 @@ The `amt_devices` table tracks Intel AMT devices connected via CIRA, independent
 
 The upsert logic preserves existing non-empty fields (hostname, model, firmware) when the new value is empty, allowing incremental enrichment of device metadata.
 
+### Device Hardware Table
+
+The `device_hardware` table stores on-demand hardware inventory collected from agents:
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `device_id` | TEXT PK | References `devices(id)`, CASCADE delete |
+| `cpu_model` | TEXT | CPU model string |
+| `cpu_cores` | INTEGER | Number of CPU cores |
+| `ram_total_mb` | INTEGER | Total RAM in MB |
+| `disk_total_mb` | INTEGER | Total disk in MB |
+| `disk_free_mb` | INTEGER | Free disk in MB |
+| `network_interfaces` | TEXT | JSON array of network interfaces (name, mac, ipv4, ipv6) |
+| `updated_at` | TEXT | ISO 8601 timestamp of last update |
+
+Hardware data is collected on demand via `RequestHardwareReport` control message and upserted via `UpsertDeviceHardware`. Retrieved via `GetDeviceHardware`.
+
 ## Migrations
 
 Migrations live in `server/internal/db/migrations/` and use `golang-migrate`:
@@ -153,7 +170,9 @@ server/internal/db/migrations/
 ├── 007_device_updates.up.sql   # OTA update tracking (push/ack status per device)
 ├── 007_device_updates.down.sql
 ├── 008_device_capabilities.up.sql  # Add capabilities JSON column to devices
-└── 008_device_capabilities.down.sql
+├── 008_device_capabilities.down.sql
+├── 009_hardware_info.up.sql         # Device hardware inventory table
+└── 009_hardware_info.down.sql
 ```
 
 On first startup, the server creates the SQLite database under the configured `data-dir` and runs all pending migrations.

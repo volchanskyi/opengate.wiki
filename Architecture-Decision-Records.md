@@ -111,3 +111,15 @@ This page contains the full text of all Architecture Decision Records (ADRs) for
 **Why**: Supply chain security without managing signing keys. GitHub OIDC identity ties signatures to the CI pipeline, eliminating key rotation burden.
 
 **Consequences**: Requires cosign installed on VPS (auto-installed by deploy script). Verification adds ~5s to deploy. Signature verification failure blocks deployment.
+
+---
+
+## ADR-010: Separate Device Hardware Table + Hardware Control Messages
+
+**Status**: Accepted | **Phase**: —
+
+**Decision**: On-demand hardware inventory stored in a dedicated `device_hardware` table (1:1 with `devices`, CASCADE delete). Three new control messages: `RestartAgent` (server → agent, triggers exit code 42 for systemd auto-restart), `RequestHardwareReport` (server → agent), and `HardwareReport` (agent → server, contains CPU model/cores, RAM, disk total/free, network interfaces as JSON).
+
+**Why**: Hardware data is large, infrequently updated, and orthogonal to the core `devices` row. Storing it in a separate table avoids bloating every device query. On-demand collection (vs. periodic) reduces bandwidth for fleets with hundreds of agents. Agent restart via control message + exit code 42 leverages systemd `RestartForceExitStatus` for zero-downtime restarts without SSH access.
+
+**Consequences**: Two REST endpoints added: `POST /api/v1/devices/{id}/restart` and `GET /api/v1/devices/{id}/hardware` (returns 200 with cached data or 202 when requesting from an offline/in-progress agent). Migration 009 creates the table. The `HardwareReport` payload includes a `network_interfaces` JSON array with name, MAC, IPv4, and IPv6 per interface.

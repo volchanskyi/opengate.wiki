@@ -2,7 +2,7 @@
 
 ## Triggers
 
-Every push to `dev`, `main`, or `dependabot-dev` and every pull request targeting `main`, `dev`, or `dependabot-dev` runs the CI pipeline. A daily schedule (`0 6 * * *`) also triggers all jobs for CodeQL and security scanning.
+Every push to `dev`, `main`, or `dependabot-dev` and every pull request targeting `main`, `dev`, or `dependabot-dev` runs the CI pipeline. CodeQL and security scanning run on every push and PR (no separate schedule). Load testing and branch sync have their own scheduled workflows.
 
 ## Branching Flow
 
@@ -23,7 +23,7 @@ dev (features) ───────────────────┘    �
 
 ```
                           CI Workflow
-   push → dev|main|dependabot-dev  /  pull_request → main|dev|dependabot-dev  /  schedule
+   push → dev|main|dependabot-dev  /  pull_request → main|dev|dependabot-dev
                    │
         ┌──────────┼──────────────────────────────────────┐
         ▼          ▼            ▼            ▼             ▼

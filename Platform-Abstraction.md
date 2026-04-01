@@ -16,8 +16,8 @@ The agent uses platform traits defined in `mesh-agent-core` to abstract OS-speci
 
 | Trait | Linux | Windows |
 |-------|-------|---------|
-| `ScreenCapture` | X11 via `x11rb` pure Rust (feature-gated: `x11`) | DXGI Desktop Duplication |
-| `InputInjector` | Planned (evdev) | Win32 `SendInput` |
+| `ScreenCapture` | Not implemented (Linux = Terminal + FileManager only) | DXGI Desktop Duplication |
+| `InputInjector` | Not implemented | Win32 `SendInput` |
 | `ServiceLifecycle` | systemd `sd_notify` | Windows SCM |
 
 ## Factory Functions
@@ -42,17 +42,7 @@ detect_runtime()
     └── Other                        → fallback
 ```
 
-Null implementations are returned when running in containers or environments where the real backend is unavailable (e.g., no X11 display).
-
-## X11 Screen Capture
-
-The `x11` feature enables real screen capture via `x11rb` (pure Rust, no `libxcb` system dependency):
-
-1. **Connection**: `X11Capture::new()` connects to the X server via `$DISPLAY`, queries the root window geometry
-2. **Frame grab**: `next_frame()` calls `GetImage` with `ZPixmap` format on the root window
-3. **Pixel conversion**: X11 returns BGRX — the capture converts in-place to RGBA by swapping B↔R and setting alpha to 255
-4. **JPEG encoding**: The relay's `capture_loop` compresses RGBA frames to JPEG (quality 70) via the `image` crate, falling back to raw if encoding fails
-5. **Frame rate**: ~10 FPS (100ms interval between captures)
+Null implementations are returned when running in containers or environments where the real backend is unavailable. On Linux, `platform-linux` only provides `create_service_lifecycle()` — no screen capture or input injection factories exist.
 
 ## Capability Detection
 
@@ -62,7 +52,7 @@ Capabilities are sent in the `AgentRegister` control message, persisted to the `
 
 ## Compilation
 
-- Linux implementations live in `platform-linux` and compile unconditionally (X11 is feature-gated)
+- Linux implementations live in `platform-linux` and compile unconditionally (ServiceLifecycle only)
 - Windows implementations live in `platform-windows` and are behind `#[cfg(windows)]` — they compile on Linux as stubs
 - Null implementations live in `mesh-agent-core` and are always available
 

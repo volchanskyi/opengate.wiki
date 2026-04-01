@@ -77,6 +77,8 @@ const { data, error } = await api.GET('/api/v1/groups');
 | `/api/v1/devices/{id}` | GET | JWT | Get a device (includes `capabilities` array) |
 | `/api/v1/devices/{id}` | PATCH | JWT | Update device (reassign `group_id`) |
 | `/api/v1/devices/{id}` | DELETE | JWT | Delete a device |
+| `/api/v1/devices/{id}/restart` | POST | JWT | Restart agent on device (optional `reason` field) |
+| `/api/v1/devices/{id}/hardware` | GET | JWT | Get hardware inventory for device (200 cached / 202 requested from agent) |
 | `/api/v1/sessions` | POST | JWT | Create a remote session |
 | `/api/v1/sessions` | GET | JWT | List sessions (requires `device_id` query param) |
 | `/api/v1/sessions/{token}` | DELETE | JWT | Delete a session |
@@ -84,11 +86,15 @@ const { data, error } = await api.GET('/api/v1/groups');
 | `/api/v1/amt/devices/{uuid}` | GET | JWT | Get AMT device details |
 | `/api/v1/amt/devices/{uuid}/power` | POST | JWT | Send AMT power command (on/cycle/soft-off/hard-reset) |
 | `/api/v1/enroll/{token}` | POST | No | Enroll agent (CSR signing, returns CA + cert) |
-| `/api/v1/server-ca` | GET | No | Get server CA certificate PEM |
+| `/api/v1/server/ca` | GET | No | Get server CA certificate PEM |
 | `/api/v1/enrollment-tokens` | POST | JWT (admin) | Create enrollment token |
 | `/api/v1/enrollment-tokens` | GET | JWT (admin) | List enrollment tokens |
 | `/api/v1/enrollment-tokens/{id}` | DELETE | JWT (admin) | Delete enrollment token |
 | `/api/v1/updates/manifests` | GET | No | List agent update manifests |
+| `/api/v1/updates/push` | POST | JWT (admin) | Push update to devices |
+| `/api/v1/updates/status/{version}` | GET | JWT | Get update status for a version |
+| `/api/v1/updates/signing-key` | GET | JWT | Get Ed25519 update signing public key |
+| `/api/v1/server/install.sh` | GET | No | Get agent install script |
 | `/ws/relay/{token}` | GET | Token | WebSocket relay (bidirectional agent↔browser pipe) |
 
 ## Rate Limiting
