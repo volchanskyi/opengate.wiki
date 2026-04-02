@@ -13,7 +13,7 @@ SQLite with the following configuration:
 
 ## Schema
 
-Fourteen tables managed by `golang-migrate`:
+Fifteen tables managed by `golang-migrate`:
 
 ```
 ┌─────────────────────┐       ┌─────────────────────┐
@@ -149,6 +149,32 @@ The `device_hardware` table stores on-demand hardware inventory collected from a
 
 Hardware data is collected on demand via `RequestHardwareReport` control message and upserted via `UpsertDeviceHardware`. Retrieved via `GetDeviceHardware`.
 
+### Device Logs Table
+
+The `device_logs` table caches log entries retrieved on demand from agents via the control path:
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | INTEGER PK | Auto-increment |
+| `device_id` | TEXT FK | References `devices(id)`, CASCADE delete |
+| `timestamp` | TEXT | ISO 8601 timestamp of the log line |
+| `level` | TEXT | Log level (`TRACE`, `DEBUG`, `INFO`, `WARN`, `ERROR`) |
+| `target` | TEXT | Tracing target / module path (default `''`) |
+| `message` | TEXT | Log message body (default `''`) |
+| `fetched_at` | TEXT | ISO 8601 timestamp when the row was cached (default `datetime('now')`) |
+
+Indexes: `device_id`, `(device_id, level)`, `(device_id, timestamp)`.
+
+### Store Methods (Device Logs)
+
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `UpsertDeviceLogs` | `(ctx, DeviceID, []LogEntry) error` | Inserts or replaces cached log entries for a device |
+| `QueryDeviceLogs` | `(ctx, DeviceID, filters) ([]LogEntry, int, error)` | Queries cached logs with level/time/search filters and pagination |
+| `HasRecentLogs` | `(ctx, DeviceID) (bool, error)` | Returns true if cached logs exist within the 5-minute TTL window |
+
+The 5-minute TTL avoids repeated round-trips to the agent. When `HasRecentLogs` returns true, the server serves from cache; otherwise it sends a `RequestDeviceLogs` control message and returns HTTP 202.
+
 ## Migrations
 
 Migrations live in `server/internal/db/migrations/` and use `golang-migrate`:
@@ -172,7 +198,9 @@ server/internal/db/migrations/
 ├── 008_device_capabilities.up.sql  # Add capabilities JSON column to devices
 ├── 008_device_capabilities.down.sql
 ├── 009_hardware_info.up.sql         # Device hardware inventory table
-└── 009_hardware_info.down.sql
+├── 009_hardware_info.down.sql
+├── 010_device_logs.up.sql       # On-demand device log cache
+└── 010_device_logs.down.sql
 ```
 
 On first startup, the server creates the SQLite database under the configured `data-dir` and runs all pending migrations.

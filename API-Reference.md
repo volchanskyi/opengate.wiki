@@ -79,6 +79,7 @@ const { data, error } = await api.GET('/api/v1/groups');
 | `/api/v1/devices/{id}` | DELETE | JWT | Delete a device |
 | `/api/v1/devices/{id}/restart` | POST | JWT | Restart agent on device (optional `reason` field) |
 | `/api/v1/devices/{id}/hardware` | GET | JWT | Get hardware inventory for device (200 cached / 202 requested from agent) |
+| `/api/v1/devices/{id}/logs` | GET | JWT | Get device log entries (on-demand via agent) |
 | `/api/v1/sessions` | POST | JWT | Create a remote session |
 | `/api/v1/sessions` | GET | JWT | List sessions (requires `device_id` query param) |
 | `/api/v1/sessions/{token}` | DELETE | JWT | Delete a session |
@@ -96,6 +97,48 @@ const { data, error } = await api.GET('/api/v1/groups');
 | `/api/v1/updates/signing-key` | GET | JWT | Get Ed25519 update signing public key |
 | `/api/v1/server/install.sh` | GET | No | Get agent install script |
 | `/ws/relay/{token}` | GET | Token | WebSocket relay (bidirectional agent↔browser pipe) |
+
+### Device Logs
+
+`GET /api/v1/devices/{id}/logs` retrieves log entries from the agent on demand via the QUIC control path. The server caches results in the `device_logs` table with a 5-minute TTL.
+
+**Query Parameters**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `level` | string | _(all)_ | Filter by log level: `TRACE`, `DEBUG`, `INFO`, `WARN`, `ERROR` |
+| `from` | string | _(none)_ | Start timestamp (ISO 8601) |
+| `to` | string | _(none)_ | End timestamp (ISO 8601) |
+| `search` | string | _(none)_ | Keyword search in log messages |
+| `offset` | integer | `0` | Pagination offset |
+| `limit` | integer | `100` | Page size (max `500`) |
+
+**Response Codes**
+
+| Code | Meaning |
+|------|---------|
+| `200` | Cached log data returned (within 5-min TTL) |
+| `202` | Log retrieval request sent to the agent — poll again shortly |
+| `401` | Unauthorized |
+| `403` | Forbidden |
+| `404` | Device not found or device is offline with no cached data |
+
+**200 Response Body**
+
+```json
+{
+  "entries": [
+    {
+      "timestamp": "2026-04-02T10:15:30.123Z",
+      "level": "INFO",
+      "target": "mesh_agent::heartbeat",
+      "message": "heartbeat sent"
+    }
+  ],
+  "total": 42,
+  "has_more": true
+}
+```
 
 ## Rate Limiting
 

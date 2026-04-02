@@ -123,3 +123,43 @@ This page contains the full text of all Architecture Decision Records (ADRs) for
 **Why**: Hardware data is large, infrequently updated, and orthogonal to the core `devices` row. Storing it in a separate table avoids bloating every device query. On-demand collection (vs. periodic) reduces bandwidth for fleets with hundreds of agents. Agent restart via control message + exit code 42 leverages systemd `RestartForceExitStatus` for zero-downtime restarts without SSH access.
 
 **Consequences**: Two REST endpoints added: `POST /api/v1/devices/{id}/restart` and `GET /api/v1/devices/{id}/hardware` (returns 200 with cached data or 202 when requesting from an offline/in-progress agent). Migration 009 creates the table. The `HardwareReport` payload includes a `network_interfaces` JSON array with name, MAC, IPv4, and IPv6 per interface.
+
+---
+
+## ADR 011 — On-Demand Device Logs via Control Path
+
+**Status:** Accepted  
+**Date:** 2026-04-02
+
+### Context
+
+Operators need visibility into agent-side logs for troubleshooting without SSH access to the device. Logs are written by `tracing-subscriber` into daily-rotated files under `/var/log/mesh-agent/`. We need a mechanism to retrieve, filter, and display these logs through the web UI.
+
+### Decision
+
+Retrieve device logs on demand via the existing QUIC control path using three new control messages:
+
+1. **`RequestDeviceLogs`** (Server -> Agent) — carries filter parameters: `log_level`, `time_from`, `time_to`, `search`, `log_offset`, `log_limit`.
+2. **`DeviceLogsResponse`** (Agent -> Server) — returns `log_entries` (array of `LogEntry`), `total_count`, and `has_more` for pagination.
+3. **`DeviceLogsError`** (Agent -> Server) — returns an `error` string if the agent cannot read logs.
+
+Each `LogEntry` contains: `timestamp`, `level`, `target`, `message`.
+
+**Server-side caching:** Retrieved log entries are stored as individual rows in a `device_logs` table with a **5-minute cache TTL**. The `HasRecentLogs` store method checks whether cached data is fresh enough to serve directly, avoiding repeated round-trips to the agent.
+
+**REST API:** `GET /api/v1/devices/{id}/logs` with query parameters for filtering (level, from, to, search) and pagination (offset, limit). Returns:
+- **200** — cached data served from the database
+- **202** — request forwarded to the agent, client should poll again
+- **404** — device not found or device is offline with no cached data
+
+**Agent-side `LogCollector`:** Reads daily-rotated log files from `/var/log/mesh-agent/`, parses the `tracing-subscriber` format, applies level/time/keyword filters, and supports offset/limit pagination.
+
+**Frontend:** `DeviceLogs` React component with level dropdown, search input, fetch button, color-coded log levels, and "Load More" pagination.
+
+### Consequences
+
+- No streaming — logs are fetched on demand and cached. Suitable for troubleshooting, not real-time monitoring.
+- 5-minute TTL is a trade-off between freshness and control-path load. Can be tuned later.
+- SQL-level filtering on cached rows enables fast re-queries within the TTL window without contacting the agent.
+- Individual rows (not a single JSON blob) allow efficient filtering by level and timestamp at the database layer.
+- Golden file tests cover the three new control messages to ensure Rust/Go encoding compatibility.

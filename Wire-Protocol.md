@@ -88,6 +88,22 @@ The `type` field is a string that identifies the variant, enabling cross-languag
 | `UpdateCheckResponse` | Server → Agent | `available`, `version`, `url`, `sha256`, `signature` |
 | `RequestChatToken` | Agent → Server | `device_id` |
 | `ChatTokenResponse` | Server → Agent | `url`, `token` |
+| `RequestDeviceLogs` | Server → Agent | `log_level`, `time_from`, `time_to`, `search`, `log_offset`, `log_limit` |
+| `DeviceLogsResponse` | Agent → Server | `log_entries` (Vec\<LogEntry\>), `total_count`, `has_more` |
+| `DeviceLogsError` | Agent → Server | `error` |
+
+### LogEntry Struct
+
+The `DeviceLogsResponse` message carries an array of `LogEntry` structs:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `timestamp` | string | ISO 8601 timestamp of the log line |
+| `level` | string | Log level (`TRACE`, `DEBUG`, `INFO`, `WARN`, `ERROR`) |
+| `target` | string | Rust tracing target (module path) |
+| `message` | string | Log message body |
+
+The agent parses daily-rotated log files written by `tracing-subscriber` and returns matching entries. The server caches individual rows in the `device_logs` table with a 5-minute TTL to avoid repeated round-trips.
 
 ### Data Frame Types
 
