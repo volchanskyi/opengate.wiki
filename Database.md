@@ -1,8 +1,27 @@
 # Database
 
-## Engine
+## Engines
 
-SQLite with the following configuration:
+OpenGate supports two backends behind the same `db.Store` interface. The server selects at startup based on the `DATABASE_URL` env var (or `-database-url` flag):
+
+- **PostgreSQL 17** — preferred for staging and production deployments.
+- **SQLite (modernc.org/sqlite)** — fallback for local development and single-node installs; used automatically when `DATABASE_URL` is unset.
+
+Both backends ship their own migration set under `server/internal/db/migrations/{sqlite,postgres}` and are tested against the full `db.Store` contract.
+
+### PostgreSQL
+
+| Setting | Value | Rationale |
+|---------|-------|-----------|
+| Driver | `github.com/jackc/pgx/v5/stdlib` | `database/sql` adapter over pgx |
+| Migrations | `golang-migrate` with `database/pgx/v5` | iofs-embedded SQL under `migrations/postgres` |
+| ID columns | `BIGINT GENERATED ALWAYS AS IDENTITY` / `UUID` | Native Postgres identity + UUID types |
+| Timestamps | `TIMESTAMPTZ` | Time-zone aware; `CURRENT_TIMESTAMP` defaults |
+| JSON columns | `JSONB` | Indexable binary JSON for hardware/capability payloads |
+| Upserts | `ON CONFLICT ... DO UPDATE` / `DO NOTHING` | Matches SQLite semantics where needed |
+| Size metric | `pg_database_size(current_database())` | Exposed via `opengate_db_size_bytes` gauge |
+
+### SQLite
 
 | Setting | Value | Rationale |
 |---------|-------|-----------|
@@ -10,6 +29,7 @@ SQLite with the following configuration:
 | `MaxOpenConns` | 1 | SQLite single-writer constraint |
 | `foreign_keys` | ON | Enforced via pragma on every connection |
 | Driver | `modernc.org/sqlite` | Pure Go, no CGO required |
+| Size metric | `PRAGMA page_count * PRAGMA page_size` | Exposed via `opengate_db_size_bytes` gauge |
 
 ## Schema
 
