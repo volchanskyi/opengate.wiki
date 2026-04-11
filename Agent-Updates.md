@@ -1,6 +1,6 @@
 # Agent Auto-Update
 
-See also: [ADR-005](../docs/adr/ADR-005-agent-auto-update.md)
+See also: [ADR-005 in Architecture Decision Records](Architecture-Decision-Records)
 
 ## Overview
 
@@ -110,7 +110,8 @@ The server periodically syncs agent manifests from GitHub Releases:
 | `url` | string | Download URL for the binary |
 | `sha256` | string | Expected SHA-256 hash (hex) |
 | `signature` | string | Ed25519 signature (hex) |
-| `signing_key` | string | Public key (hex) for verification |
+
+The public key is delivered out-of-band during enrollment (see [Signing Key Delivery](#signing-key-delivery) above), not per-update.
 
 ### AgentUpdateAck (agent → server)
 

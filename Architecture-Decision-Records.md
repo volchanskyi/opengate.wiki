@@ -58,7 +58,7 @@ This page contains the full text of all Architecture Decision Records (ADRs) for
 
 **Status**: Accepted (workaround in place) | **Phase**: 4
 
-**Decision**: `quic-go v0.48` for agent transport. Due to a quic-go bug where `AcceptStream` doesn't work with mTLS client certs, the **server opens the control stream** instead of the agent.
+**Decision**: `quic-go v0.59` for agent transport. Due to a quic-go bug where `AcceptStream` doesn't work with mTLS client certs, the **server opens the control stream** instead of the agent.
 
 **Why**: QUIC gives multiplexed, low-latency transport with no head-of-line blocking.
 
@@ -163,3 +163,23 @@ Each `LogEntry` contains: `timestamp`, `level`, `target`, `message`.
 - SQL-level filtering on cached rows enables fast re-queries within the TTL window without contacting the agent.
 - Individual rows (not a single JSON blob) allow efficient filtering by level and timestamp at the database layer.
 - Golden file tests cover the three new control messages to ensure Rust/Go encoding compatibility.
+
+---
+
+## ADR-012: SonarCloud Quality Gate as Hard Merge Block
+
+**Status**: Accepted | **Phase**: —
+
+**Decision**: Run SonarCloud analysis as a required CI job gating `merge-to-main`. The `sonarcloud` job aggregates coverage artifacts from all three language test jobs (Go, Rust, Web) and runs `SonarSource/sonarqube-scan-action@v7` against the full codebase. Findings are also exported as SARIF to GitHub Code Scanning for unified alert visibility. Quality gate thresholds are configured in the SonarCloud UI:
+
+- New code coverage ≥ 80%, overall coverage ≥ 70%
+- Zero new bugs, vulnerabilities, or code smells
+- Reliability/Security/Maintainability rating A on new code
+- 100% of new security hotspots reviewed
+- Duplicated lines on new code < 3%
+
+Coverage enforcement is applied at **three** layers: (1) per-language test jobs fail locally at < 80%, (2) the aggregated SonarCloud gate fails on the same threshold plus code-quality metrics, (3) `/precommit` reproduces the checks before push.
+
+**Why**: Per-language thresholds alone let regressions slip through code-quality dimensions SonarCloud tracks (duplication, cognitive complexity, security hotspots) that `go test -cover` / `llvm-cov` / `vitest --coverage` don't measure. Running SonarCloud as a hard gate (not informational) forces fixes on `dev` rather than letting them accumulate on `main`.
+
+**Consequences**: Adds ~1–2 minutes to CI wall-clock time. SonarCloud outages block merges — mitigated by `workflow_dispatch` bypass and the fact that scheduled runs skip the scan. SARIF export runs only on push events (not PRs) to avoid double-reporting in the Code Scanning tab. The `sonar-project.properties` file at repo root is the single source of truth for project key and exclusion paths.

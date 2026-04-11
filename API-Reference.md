@@ -111,7 +111,8 @@ const { data, error } = await api.GET('/api/v1/groups');
 | `to` | string | _(none)_ | End timestamp (ISO 8601) |
 | `search` | string | _(none)_ | Keyword search in log messages |
 | `offset` | integer | `0` | Pagination offset |
-| `limit` | integer | `100` | Page size (max `500`) |
+| `limit` | integer | `300` | Page size (max `1000`) |
+| `refresh` | boolean | `false` | Bypass the 5-min cache and force a fresh fetch from the agent |
 
 **Response Codes**
 

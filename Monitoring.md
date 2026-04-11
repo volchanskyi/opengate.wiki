@@ -253,3 +253,21 @@ Configure these monitors on first boot (via SSH tunnel to `:3001`):
 - `https://<domain>/` — HTTP 200, 60s interval
 - TCP port 9090 — QUIC agent reachability
 - TCP port 4433 — MPS Intel AMT reachability
+
+## Ad-hoc Investigation (`/observe` skill)
+
+The `/observe` Claude Code skill (`.claude/skills/observe/SKILL.md`) automates ad-hoc queries against this stack. Neither VictoriaMetrics nor Loki publish ports on the VPS host, so queries hop through `docker exec` on the monitoring containers:
+
+```bash
+# PromQL instant query
+ssh ubuntu@<VPS> "docker exec opengate-victoriametrics \
+  wget -qO- 'http://127.0.0.1:8428/api/v1/query?query=<URL_ENCODED_PROMQL>'"
+
+# LogQL range query (timestamps are nanoseconds — use `date +%s%N`)
+ssh ubuntu@<VPS> "docker exec opengate-loki \
+  wget -qO- 'http://127.0.0.1:3100/loki/api/v1/query_range?query=<URL_ENCODED_LOGQL>&start=<NS>&end=<NS>&limit=50'"
+```
+
+Promtail labels only scrape `opengate-*` containers — use `{container="opengate-server"}` (production) or `{container="opengate-server-staging"}` (staging). Server and Caddy logs are JSON and support `| json | ...` pipeline filters.
+
+The skill also covers container health (`docker ps`, `docker stats`, `docker inspect`), local WSL agent diagnostics (`systemctl status mesh-agent`, `/var/log/mesh-agent/*`, cert validation via `openssl verify`), and investigation playbooks: "agent offline", "requests slow", "deployment health", "post-deploy verification".

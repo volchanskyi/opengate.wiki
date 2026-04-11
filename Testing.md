@@ -280,3 +280,16 @@ cd server && go run ./tests/loadtest/ -agents=500 -addr=staging.example.com:9090
 - **Bundle size** runs on every push and gates `merge-to-main` (size-limit gzip check)
 - **Load tests** run on `workflow_dispatch` and weekly schedule only (not on every push)
 - **PageSpeed Insights** runs during staging CD deploy (requires `PSI_API_KEY`)
+
+## Investigating Test Failures in Production
+
+When a test passes in CI but something misbehaves in staging/production, reach for the `/observe` Claude Code skill (`.claude/skills/observe/SKILL.md`) instead of SSHing by hand. It wraps PromQL/LogQL/`docker exec` queries around the self-hosted monitoring stack and ships with ready-made playbooks for common failure shapes:
+
+| Playbook | Starting signals |
+|----------|-----------------|
+| Agent offline | `systemctl status mesh-agent`, QUIC :9090 reachability, Loki `enroll`/`agent` entries |
+| Requests slow | p95/p99 latency, slowest routes, DB latency by operation, host CPU/memory |
+| Deployment health | container uptime vs. deploy window, `/api/v1/health`, `agents_connected`, Caddy 5xx |
+| Post-deploy verification | new errors since deploy timestamp, image tag via `docker inspect` |
+
+See [[Monitoring]] for the underlying PromQL/LogQL query patterns.

@@ -60,7 +60,7 @@ dev (features) ───────────────────┘    �
 
                └─────────────── any job fails (non-PR) ─────────────────┐
                                                                         ▼
-                                                    Notify failure (needs all 24 upstream jobs)
+                                                    Notify failure (needs all 22 upstream jobs)
                                                     └─ Creates/updates GitHub Issue per failed job
 
            Go Benchmarks Workflow      Rust Benchmarks Workflow
@@ -278,7 +278,7 @@ Dependabot PRs target `dependabot-dev` (not `dev` directly) to prevent broken de
 1. Dependabot opens a grouped PR against `dependabot-dev` (one PR per ecosystem)
 2. `dependabot-auto-merge.yml` approves and enables GitHub auto-merge (squash)
 3. CI runs on the PR — if all checks pass, GitHub merges into `dependabot-dev`
-4. CI runs on the `dependabot-dev` push — if all 17 jobs pass, `merge-to-main` merges directly into `main`
+4. CI runs on the `dependabot-dev` push — if all 19 gate jobs pass, `merge-to-main` merges directly into `main`
 5. `sync-branches` job syncs `main` back into `dev` (loop-safe: `GITHUB_TOKEN` pushes do not re-trigger workflows)
 6. A nightly sync workflow (`sync-from-main.yml`, 04:00 UTC) syncs `main` → both `dev` and `dependabot-dev` as a safety net
 

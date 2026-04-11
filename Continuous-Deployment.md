@@ -3,7 +3,7 @@
 ## Pipeline Architecture
 
 ```
-dev push → CI (17 gates) → merge-to-main → main push
+dev push → CI (19 gates) → merge-to-main → main push
   → build-image.yml (multi-arch image → GHCR)
     → cd.yml:
         resolve-tag → deploy-staging (manual approval) → smoke-test → [rollback on failure]

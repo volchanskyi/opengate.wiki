@@ -81,13 +81,14 @@ The `type` field is a string that identifies the variant, enabling cross-languag
 | `FileDownloadRequest` | Browser → Agent | `path` |
 | `FileUploadRequest` | Browser → Agent | `path`, `total_size` |
 | `ChatMessage` | Bidirectional | `text`, `sender` |
-| `RestartAgent` | Server → Agent | _(none)_ |
+| `RestartAgent` | Server → Agent | `reason` |
 | `RequestHardwareReport` | Server → Agent | _(none)_ |
 | `HardwareReport` | Agent → Server | `cpu_model`, `cpu_cores`, `ram_total_mb`, `disk_total_mb`, `disk_free_mb`, `network_interfaces` |
+| `HardwareReportError` | Agent → Server | `error` |
 | `RequestUpdate` | Agent → Server | _(none)_ |
 | `UpdateCheckResponse` | Server → Agent | `available`, `version`, `url`, `sha256`, `signature` |
 | `RequestChatToken` | Agent → Server | `device_id` |
-| `ChatTokenResponse` | Server → Agent | `url`, `token` |
+| `ChatTokenResponse` | Server → Agent | `url`, `token`, `expires_at` |
 | `RequestDeviceLogs` | Server → Agent | `log_level`, `time_from`, `time_to`, `search`, `log_offset`, `log_limit` |
 | `DeviceLogsResponse` | Agent → Server | `log_entries` (Vec\<LogEntry\>), `total_count`, `has_more` |
 | `DeviceLogsError` | Agent → Server | `error` |

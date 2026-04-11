@@ -134,6 +134,8 @@ Production Caddyfile provides:
 - Gzip compression
 - JSON access logs
 
+A second virtual host — `status.{$DOMAIN:localhost}` — reverse-proxies to the Uptime Kuma container (`opengate-uptime-kuma:3001`) so the public status page is reachable at `https://status.<domain>` with auto-TLS.
+
 ## Firewall Rules
 
 Two layers of firewall (defense in depth):
@@ -174,6 +176,7 @@ No secrets are committed to the repository. All sensitive values are injected at
 | `AMT_PASS` | `.env` or GitHub Secrets | Server (Intel AMT WSMAN) |
 | `VAPID_CONTACT` | `.env` or GitHub Secrets | Server (Web Push, RFC 8292) |
 | `DOMAIN` | `.env` | Caddy (auto-TLS domain) |
+| `OPENGATE_QUIC_HOST` | `.env` | Server (QUIC advertised hostname in install.sh / agent enrollment response) |
 | `tenancy_ocid` | `terraform.tfvars` | Terraform (OCI provider) |
 | `user_ocid` | `terraform.tfvars` | Terraform (OCI provider) |
 | `fingerprint` | `terraform.tfvars` | Terraform (OCI API key) |

@@ -147,7 +147,7 @@ The React web client (`web/`) provides management and session features:
 |---------|------|-------------|
 | **Dashboard** | `/` | Landing page — overview of devices and groups |
 | **Device List** | `/devices` | Device listing with search/filter, group sidebar |
-| **Device Detail** | `/devices/:id` | Device info, AMT power actions, group reassignment |
+| **Device Detail** | `/devices/:id` | Device info, AMT power actions, group reassignment, hardware inventory, on-demand device logs, agent restart |
 | **Session View** | `/sessions/:token` | Tab container with toolbar and connection status |
 | **Remote Desktop** | Desktop tab | Canvas-based screen viewer with mouse/keyboard input forwarding |
 | **Terminal** | Terminal tab | xterm.js terminal connected to relay |

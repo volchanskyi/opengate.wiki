@@ -54,7 +54,7 @@ The container runs as a non-root `opengate` user by default.
 
 **Default entrypoint:**
 ```
-meshserver -listen :8080 -quic-listen :9090 -mps-listen :4433 -data-dir /data
+meshserver -listen :8080 -quic-listen :9090 -mps-listen :4433 -data-dir /data -web-dir /srv/web
 ```
 
 **Volumes:**
@@ -82,7 +82,7 @@ curl http://localhost:8080/api/v1/health
 The `build-image.yml` GitHub Actions workflow triggers on pushes to `main`:
 
 ```
-dev push → CI (17 gates) → merge-to-main → pushes to main
+dev push → CI (19 gates) → merge-to-main → pushes to main
   → build-image.yml fires
     → multi-arch build (amd64 + arm64) with SLSA provenance + SBOM
     → push to GHCR with sha + latest tags

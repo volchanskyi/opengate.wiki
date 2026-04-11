@@ -200,7 +200,9 @@ server/internal/db/migrations/
 ├── 009_hardware_info.up.sql         # Device hardware inventory table
 ├── 009_hardware_info.down.sql
 ├── 010_device_logs.up.sql       # On-demand device log cache
-└── 010_device_logs.down.sql
+├── 010_device_logs.down.sql
+├── 011_normalize_os.up.sql      # Normalize devices.os to {linux,windows,darwin}; add os_display for raw value
+└── 011_normalize_os.down.sql
 ```
 
 On first startup, the server creates the SQLite database under the configured `data-dir` and runs all pending migrations.
