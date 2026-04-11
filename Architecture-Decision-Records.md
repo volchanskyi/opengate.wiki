@@ -170,7 +170,7 @@ Each `LogEntry` contains: `timestamp`, `level`, `target`, `message`.
 
 **Status**: Accepted | **Phase**: —
 
-**Decision**: Run SonarCloud analysis as a required CI job gating `merge-to-main`. The `sonarcloud` job aggregates coverage artifacts from all three language test jobs (Go, Rust, Web) and runs `SonarSource/sonarqube-scan-action@v7` against the full codebase. Findings are also exported as SARIF to GitHub Code Scanning for unified alert visibility. Quality gate thresholds are configured in the SonarCloud UI on a Clean-as-You-Code model (all conditions apply to *new code* only):
+**Decision**: Run SonarCloud analysis as a required CI job gating `merge-to-main`. The `sonarcloud` job aggregates coverage artifacts from all three language test jobs (Go, Rust, Web) and runs `SonarSource/sonarqube-scan-action@v7` against the full codebase with `-Dsonar.qualitygate.wait=true`, so the job polls SonarCloud until the gate resolves and fails the step if any condition is breached. Findings live in the SonarCloud.io console — there is no SARIF export into GitHub Code Scanning (a SARIF upload step existed briefly and was removed in commit 9236826 because dismissed-fingerprint matching kept new alerts invisible). Quality gate thresholds are configured in the SonarCloud UI on a Clean-as-You-Code model (all conditions apply to *new code* only):
 
 - Coverage on new code ≥ 80%
 - Reliability / Security / Maintainability rating A on new code (implicitly forbids new bugs, vulnerabilities, and code smells — any such issue flips the rating)
@@ -181,4 +181,4 @@ Overall project coverage is **not** part of the SonarCloud gate. Instead it is e
 
 **Why**: Per-language thresholds alone let regressions slip through code-quality dimensions SonarCloud tracks (duplication, cognitive complexity, security hotspots) that `go test -cover` / `llvm-cov` / `vitest --coverage` don't measure. Running SonarCloud as a hard gate (not informational) forces fixes on `dev` rather than letting them accumulate on `main`.
 
-**Consequences**: Adds ~1–2 minutes to CI wall-clock time. SonarCloud outages block merges — mitigated by `workflow_dispatch` bypass and the fact that scheduled runs skip the scan. SARIF export runs only on push events (not PRs) to avoid double-reporting in the Code Scanning tab. The `sonar-project.properties` file at repo root is the single source of truth for project key and exclusion paths.
+**Consequences**: Adds ~1–2 minutes to CI wall-clock time. SonarCloud outages block merges — mitigated by `workflow_dispatch` bypass and the fact that scheduled runs skip the scan. The `sonar-project.properties` file at repo root is the single source of truth for project key and exclusion paths.

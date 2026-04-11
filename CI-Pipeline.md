@@ -162,11 +162,7 @@ Quality gate thresholds (configured in the SonarCloud UI, Clean-as-You-Code mode
 
 The three rating conditions (Reliability / Security / Maintainability = A) implicitly forbid any new bugs, vulnerabilities, or code smells — any such issue flips the corresponding rating from A to worse and fails the gate. Overall project coverage is enforced separately by the per-language unit-test jobs (`Go Unit Tests`, `Rust Tests`, `Web Unit Tests`), each of which fails at < 80%. SonarCloud itself does not gate on overall coverage.
 
-If any threshold is breached, the `sonarcloud` job fails and blocks the auto-merge to `main`.
-
-### SARIF Export to GitHub Code Scanning
-
-On push events, the `sonarcloud` job exports all SonarCloud findings as a SARIF file using `sonar-tools` and uploads it to GitHub Code Scanning via `github/codeql-action/upload-sarif@v4`. This makes SonarCloud issues visible in the repository's **Security → Code scanning alerts** tab alongside CodeQL results, without requiring SonarCloud authentication. The upload uses `category: sonarcloud` to keep SonarCloud alerts separate from CodeQL alerts. Findings are queryable via the GitHub API: `gh api repos/volchanskyi/opengate/code-scanning/alerts`.
+Gate enforcement is done with `-Dsonar.qualitygate.wait=true` on the scan action — the job polls SonarCloud until the gate resolves and fails the step if any condition is breached. A failed `sonarcloud` job blocks the auto-merge to `main`. SonarCloud.io itself is the authoritative console for findings; there is no SARIF export or duplication into the GitHub Code Scanning tab (a previous SARIF upload step was removed in commit [9236826](https://github.com/volchanskyi/opengate/commit/9236826) because dismissed-fingerprint matching kept new alerts invisible).
 
 ## Failure Notifications
 
