@@ -139,9 +139,9 @@ No new ports are opened in the OCI security list or UFW. All monitoring UIs are 
 
 The server outputs structured JSON logs (via `slog.JSONHandler`). Set `LOG_LEVEL=debug` for verbose output. Promtail parses JSON fields from both the server and Caddy containers.
 
-### Prometheus Metrics
+### VictoriaMetrics Scrape Target
 
-The server exposes a `/metrics` endpoint on port 8080 (not proxied by Caddy — internal only). All metrics use the `opengate_` namespace with a custom `prometheus.Registry`.
+The server exposes a `/metrics` endpoint on port `:8080` (same router as the REST API, reachable inside the Docker network via `server:8080/metrics` — not routed by the Caddy vhost, so it is not publicly accessible). VictoriaMetrics scrapes it every 15s using the Prometheus exposition format; metrics are generated via `prometheus/client_golang` against a custom `prometheus.Registry` and all use the `opengate_` namespace.
 
 | Metric | Type | Labels | Source |
 |--------|------|--------|--------|
