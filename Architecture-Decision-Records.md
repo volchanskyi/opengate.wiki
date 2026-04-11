@@ -170,15 +170,14 @@ Each `LogEntry` contains: `timestamp`, `level`, `target`, `message`.
 
 **Status**: Accepted | **Phase**: —
 
-**Decision**: Run SonarCloud analysis as a required CI job gating `merge-to-main`. The `sonarcloud` job aggregates coverage artifacts from all three language test jobs (Go, Rust, Web) and runs `SonarSource/sonarqube-scan-action@v7` against the full codebase. Findings are also exported as SARIF to GitHub Code Scanning for unified alert visibility. Quality gate thresholds are configured in the SonarCloud UI:
+**Decision**: Run SonarCloud analysis as a required CI job gating `merge-to-main`. The `sonarcloud` job aggregates coverage artifacts from all three language test jobs (Go, Rust, Web) and runs `SonarSource/sonarqube-scan-action@v7` against the full codebase. Findings are also exported as SARIF to GitHub Code Scanning for unified alert visibility. Quality gate thresholds are configured in the SonarCloud UI on a Clean-as-You-Code model (all conditions apply to *new code* only):
 
-- New code coverage ≥ 80%, overall coverage ≥ 70%
-- Zero new bugs, vulnerabilities, or code smells
-- Reliability/Security/Maintainability rating A on new code
+- Coverage on new code ≥ 80%
+- Reliability / Security / Maintainability rating A on new code (implicitly forbids new bugs, vulnerabilities, and code smells — any such issue flips the rating)
 - 100% of new security hotspots reviewed
 - Duplicated lines on new code < 3%
 
-Coverage enforcement is applied at **three** layers: (1) per-language test jobs fail locally at < 80%, (2) the aggregated SonarCloud gate fails on the same threshold plus code-quality metrics, (3) `/precommit` reproduces the checks before push.
+Overall project coverage is **not** part of the SonarCloud gate. Instead it is enforced at the per-language level: `Go Unit Tests`, `Rust Tests`, and `Web Unit Tests` each fail at < 80% line coverage (Go via `go tool cover` bash check, Rust via `cargo llvm-cov --fail-under-lines 80`, Web via `coverage-summary.json` bash check). `/precommit` reproduces the same checks before push. So three independent layers together guarantee ≥ 80% overall **and** ≥ 80% on new code, even though the SonarCloud gate only enforces the latter.
 
 **Why**: Per-language thresholds alone let regressions slip through code-quality dimensions SonarCloud tracks (duplication, cognitive complexity, security hotspots) that `go test -cover` / `llvm-cov` / `vitest --coverage` don't measure. Running SonarCloud as a hard gate (not informational) forces fixes on `dev` rather than letting them accumulate on `main`.
 

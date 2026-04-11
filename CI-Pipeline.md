@@ -149,20 +149,18 @@ The `sonarcloud` job runs after Go unit, Rust test, and Web test jobs complete. 
 
 Configuration lives in `sonar-project.properties` at the repo root (organization: `volchanskyi`, project key: `volchanskyi`).
 
-Quality gate thresholds (configured in the SonarCloud UI):
+Quality gate thresholds (configured in the SonarCloud UI, Clean-as-You-Code model — all conditions apply to *new code* only):
 
 | Metric | Condition | Value |
 |--------|-----------|-------|
-| New code coverage | ≥ | 80% |
-| Overall coverage | ≥ | 70% |
-| New bugs | = | 0 |
-| New vulnerabilities | = | 0 |
-| New code smells | = | 0 |
+| Coverage on new code | ≥ | 80% |
 | Reliability rating on new code | = | A |
 | Security rating on new code | = | A |
 | Maintainability rating on new code | = | A |
-| New security hotspots reviewed | = | 100% |
+| Security hotspots reviewed on new code | = | 100% |
 | Duplicated lines on new code | < | 3% |
+
+The three rating conditions (Reliability / Security / Maintainability = A) implicitly forbid any new bugs, vulnerabilities, or code smells — any such issue flips the corresponding rating from A to worse and fails the gate. Overall project coverage is enforced separately by the per-language unit-test jobs (`Go Unit Tests`, `Rust Tests`, `Web Unit Tests`), each of which fails at < 80%. SonarCloud itself does not gate on overall coverage.
 
 If any threshold is breached, the `sonarcloud` job fails and blocks the auto-merge to `main`.
 
