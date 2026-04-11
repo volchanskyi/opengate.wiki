@@ -71,6 +71,25 @@ cd agent && cargo test --workspace
 cd web && npx vitest run
 ```
 
+### Coverage enforcement
+
+All three languages enforce **80% minimum line coverage** both in CI and locally (via `/precommit`):
+
+```bash
+# Go — coverage with exclusions (testutil, metrics, mps/wsman, openapi_gen)
+cd server && go test -race -timeout 5m -coverprofile=coverage.out -covermode=atomic ./internal/...
+grep -v -E '/(testutil|metrics|mps/wsman)/|api/openapi_gen\.go' coverage.out > coverage-prod.out
+go tool cover -func=coverage-prod.out | grep total
+
+# Web — Vitest v8 coverage, check summary JSON
+cd web && npx vitest run --coverage
+node -e "const s=require('./coverage/coverage-summary.json');const l=s.total.lines.pct;console.log('Web line coverage: '+l+'%');process.exit(l<80?1:0)"
+
+# Rust — cargo-llvm-cov with exclusions
+cd agent && cargo llvm-cov nextest --workspace --fail-under-lines 80 \
+  --ignore-filename-regex '(main\.rs|/webrtc\.rs|/terminal\.rs|/session/mod\.rs|/session/relay\.rs|/tests/)'
+```
+
 ## Frontend Performance
 
 ### Bundle Size Monitoring

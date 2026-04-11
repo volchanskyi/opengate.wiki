@@ -106,7 +106,7 @@ The CI workflow contains **26 jobs** grouped by concern:
 | **E2E** | `e2e` | Playwright end-to-end + Lighthouse CI audits via `docker-compose.test.yml` (needs all prior checks + bundle-size) |
 | **Perf Publish** | `perf-publish` | Publishes Lighthouse scores and bundle size history to gh-pages for trending (dev push only, not gated) |
 | **Load** | `load-test` | k6 HTTP/WS load test scenarios (on-demand/scheduled only) |
-| **Merge** | `merge-to-main` | Auto-merge `dev` or `dependabot-dev` → `main` after all 19 gate jobs pass (including E2E + bundle-size + benchmarks); updates coverage badge on `dev` pushes |
+| **Merge** | `merge-to-main` | Auto-merge `dev` or `dependabot-dev` → `main` after all 19 gate jobs pass (including E2E + bundle-size + benchmarks); updates Go/Rust/Web coverage badges on `dev` pushes |
 | **Auto-tag** | `auto-tag` | Determines semver bump from conventional commits, generates Keep a Changelog entry, commits CHANGELOG.md, and pushes a git tag (triggers `release-agent.yml`) |
 | **Sync** | `sync-branches` | Sync `main` back to the other branch after a successful merge (runs as a separate job so sync failures don't block the merge or badge update) |
 | **Notify** | `notify-failure` | Auto-creates GitHub Issues when any job fails (push/schedule/dispatch only — not PRs). One issue per failed job per branch, with error log excerpts. |
@@ -123,15 +123,23 @@ The `go-lint` job verifies that generated Go code from the OpenAPI spec is up to
 
 ## Coverage
 
-The Go unit test job enforces a **70% minimum coverage** threshold — the build fails if coverage of production code drops below this level. Test utilities (`testutil/`) are excluded from the coverage calculation.
+All three language test jobs enforce an **80% minimum coverage** threshold — the build fails if coverage of production code drops below this level.
 
-All three test jobs generate coverage artifacts that feed into SonarCloud:
+| Language | Tool | Threshold | Exclusions | Output | Artifact |
+|----------|------|-----------|------------|--------|----------|
+| Go | `go test -coverprofile` | 80% line | `testutil/`, `metrics/`, `mps/wsman/`, `openapi_gen.go` | `server/coverage.out` | `go-coverage` |
+| Rust | `cargo-llvm-cov` | 80% line | `main.rs`, `webrtc.rs`, `terminal.rs`, `session/mod.rs`, `session/relay.rs`, `tests/` | `agent/lcov.info` | `rust-coverage` |
+| TypeScript | `@vitest/coverage-v8` | 80% line | — | `web/coverage/lcov.info` | `web-coverage` |
 
-| Language | Tool | Output | Artifact |
-|----------|------|--------|----------|
-| Go | `go test -coverprofile` | `server/coverage.out` | `go-coverage` |
-| Rust | `cargo-llvm-cov` | `agent/lcov.info` | `rust-coverage` |
-| TypeScript | `@vitest/coverage-v8` | `web/coverage/lcov.info` | `web-coverage` |
+### Coverage Badges
+
+The `merge-to-main` job updates three coverage badges on every successful `dev` push using `schneegans/dynamic-badges-action`. Each badge writes a JSON endpoint to a GitHub Gist, which `shields.io` renders as a dynamic badge in the README:
+
+| Badge | Gist Filename | Color Range |
+|-------|---------------|-------------|
+| Go Server Coverage | `opengate-coverage.json` | 50–90% (red → green) |
+| Rust Agent Coverage | `opengate-rust-coverage.json` | 50–90% (red → green) |
+| Web Client Coverage | `opengate-web-coverage.json` | 50–90% (red → green) |
 
 Each CI job posts a native Markdown summary (pass/fail counts, failed test names) to the GitHub Actions job summary tab for quick triage without digging into logs.
 
